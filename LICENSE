@@ -2,6 +2,3 @@ This repository contains multiple EmDash plugin packages with separate licenses.
 
 - packages/media-orclick: MIT License
 - packages/seo-orclick: AGPL-3.0-only (see packages/seo-orclick/LICENSE)
-
-Root wrapper entrypoints under src/media follow the MIT License and root wrapper
-entrypoints under src/seo follow AGPL-3.0-only.

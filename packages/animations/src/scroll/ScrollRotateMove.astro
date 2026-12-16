@@ -1,0 +1,45 @@
+---
+interface Props {
+  as?: "div" | "span";
+  class?: string;
+  variant?: "rotate" | "moveRight" | "moveLeft";
+}
+
+const { as: Tag = "div", class: className, variant = "rotate" } = Astro.props;
+---
+
+<Tag class:list={["at-scroll-rotate-move", className]} data-scroll-rotate-move-root data-variant={variant}>
+  <slot />
+</Tag>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  function initRotateMove(el: HTMLElement) {
+    if (el.dataset.rotateMoveInitialized === "true") return;
+    el.dataset.rotateMoveInitialized = "true";
+
+    const variant = el.dataset.variant ?? "rotate";
+
+    if (variant === "moveRight") {
+      gsap.to(el, { x: 500, duration: 1.5, scrollTrigger: { trigger: el, start: "top 30%", scrub: 2, invalidateOnRefresh: true } });
+      return;
+    }
+    if (variant === "moveLeft") {
+      gsap.to(el, { x: -500, duration: 1.5, scrollTrigger: { trigger: el, start: "bottom 100%", scrub: 2, invalidateOnRefresh: true } });
+      return;
+    }
+
+    gsap.to(el, { rotation: 720, scrollTrigger: { trigger: el, scrub: 2, invalidateOnRefresh: true } });
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-scroll-rotate-move-root]").forEach(initRotateMove);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

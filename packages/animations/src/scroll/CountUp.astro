@@ -1,0 +1,131 @@
+---
+interface Props {
+  to: number;
+  from?: number;
+  direction?: "up" | "down";
+  delay?: number;
+  duration?: number;
+  className?: string;
+  separator?: string;
+  id?: string;
+}
+
+const {
+  to,
+  from = 0,
+  direction = "up",
+  delay = 0,
+  duration = 2,
+  className = "",
+  separator = "",
+  id,
+} = Astro.props;
+
+// Gerar ID único se não fornecido
+const uniqueId = id || `countup-${Math.random().toString(36).substr(2, 9)}`;
+
+// Valor inicial baseado na direção
+const initialValue = direction === "down" ? to : from;
+---
+
+<span
+  class={className}
+  id={uniqueId}
+  data-countup
+  data-to={to}
+  data-from={from}
+  data-direction={direction}
+  data-delay={delay}
+  data-duration={duration}
+  data-separator={separator}
+>
+  {initialValue}
+</span>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Função para formatar número com separador
+  function formatNumber(value: number, separator: string): string {
+    const options: Intl.NumberFormatOptions = {
+      useGrouping: !!separator,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    };
+
+    const formattedNumber = Intl.NumberFormat("en-US", options).format(
+      Math.round(value),
+    );
+
+    return separator
+      ? formattedNumber.replace(/,/g, separator)
+      : formattedNumber;
+  }
+
+  // Inicializar todos os CountUp elements
+  function initCountUp() {
+    const countUpElements = document.querySelectorAll("[data-countup]");
+
+    countUpElements.forEach((el) => {
+      const element = el as HTMLElement;
+
+      // Verificar se já foi inicializado
+      if (element.dataset.initialized === "true") return;
+      element.dataset.initialized = "true";
+
+      const to = parseFloat(element.dataset.to || "0");
+      const from = parseFloat(element.dataset.from || "0");
+      const direction = element.dataset.direction || "up";
+      const delay = parseFloat(element.dataset.delay || "0");
+      const duration = parseFloat(element.dataset.duration || "2");
+      const separator = element.dataset.separator || "";
+
+      // Valores iniciais e finais baseados na direção
+      const startValue = direction === "down" ? to : from;
+      const endValue = direction === "down" ? from : to;
+
+      // Definir valor inicial
+      element.textContent = formatNumber(startValue, separator);
+
+      const counter = { value: startValue };
+
+      gsap.to(counter, {
+        value: endValue,
+        duration,
+        delay,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: element,
+          start: "top 70%",
+          once: true,
+        },
+        onUpdate: () => {
+          element.textContent = formatNumber(counter.value, separator);
+        },
+        onComplete: () => {
+          // Garantir valor final exato
+          element.textContent = formatNumber(endValue, separator);
+        },
+      });
+    });
+  }
+
+  // Inicializar no DOM ready
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initCountUp);
+  } else {
+    initCountUp();
+  }
+
+  // Re-inicializar em navegação SPA (se usar View Transitions)
+  document.addEventListener("astro:page-load", initCountUp);
+</script>
+
+<style>
+  [data-countup] {
+    display: inline-block;
+  }
+</style>

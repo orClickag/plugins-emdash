@@ -1,0 +1,43 @@
+---
+import "lenis/dist/lenis.css";
+---
+
+<slot />
+
+<script>
+  import Lenis from "lenis";
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let lenis: Lenis | undefined;
+
+  function tick(time: number) {
+    lenis?.raf(time * 1000);
+  }
+
+  function syncMotionPreference() {
+    if (reducedMotion.matches) {
+      if (lenis) {
+        gsap.ticker.remove(tick);
+        lenis.destroy();
+        lenis = undefined;
+      }
+    } else if (!lenis) {
+      lenis = new Lenis();
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add(tick);
+    }
+    requestAnimationFrame(() => ScrollTrigger.refresh());
+  }
+
+  syncMotionPreference();
+  reducedMotion.addEventListener("change", syncMotionPreference);
+  document.addEventListener("astro:page-load", () => {
+    requestAnimationFrame(() => ScrollTrigger.refresh());
+    void document.fonts.ready.then(() => ScrollTrigger.refresh());
+  });
+  void document.fonts.ready.then(() => ScrollTrigger.refresh());
+</script>

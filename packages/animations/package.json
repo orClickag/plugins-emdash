@@ -1,0 +1,28 @@
+{
+  "name": "animations-orclick",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "UNLICENSED",
+  "description": "Componentes de animação para projetos Astro da Orclick.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orClickag/plugins-emdash.git",
+    "directory": "packages/animations"
+  },
+  "exports": {
+    "./runtime/TemplateRuntimeProvider.astro": "./src/context/TemplateRuntimeProvider.astro",
+    "./blur/BlurEffect.astro": "./src/blur/BlurEffect.astro",
+    "./blur/BlurScrollRoot.astro": "./src/blur/BlurScrollRoot.astro",
+    "./blur/BlurSection.astro": "./src/blur/BlurSection.astro",
+    "./text/RevealText.astro": "./src/text/RevealText.astro",
+    "./blur/blur.css": "./src/blur/blur.css"
+  },
+  "files": ["src", "README.md"],
+  "peerDependencies": {
+    "astro": ">=6.0.0"
+  },
+  "dependencies": {
+    "gsap": "^3.15.0",
+    "lenis": "^1.3.25"
+  }
+}

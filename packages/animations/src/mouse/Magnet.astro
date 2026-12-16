@@ -1,0 +1,99 @@
+---
+interface Props {
+  padding?: number;
+  disabled?: boolean;
+  magnetStrength?: number;
+  activeTransition?: string;
+  inactiveTransition?: string;
+  wrapperClassName?: string;
+  innerClassName?: string;
+}
+
+const {
+  padding = 100,
+  disabled = false,
+  magnetStrength = 2,
+  activeTransition = "transform 0.3s ease-out",
+  inactiveTransition = "transform 0.5s ease-in-out",
+  wrapperClassName = "",
+  innerClassName = "",
+  ...props
+} = Astro.props;
+---
+
+<div
+  class={wrapperClassName}
+  style="position: relative; display: inline-block;"
+  data-magnet
+  data-padding={padding}
+  data-disabled={disabled}
+  data-strength={magnetStrength}
+  data-active-transition={activeTransition}
+  data-inactive-transition={inactiveTransition}
+  {...props}
+>
+  <div class={innerClassName} data-magnet-inner>
+    <slot />
+  </div>
+</div>
+
+<script>
+  let cleanupFunctions: (() => void)[] = [];
+
+  function initMagnets() {
+    // Limpar listeners antigos
+    cleanupFunctions.forEach((cleanup) => cleanup());
+    cleanupFunctions = [];
+
+    const magnets = document.querySelectorAll<HTMLElement>("[data-magnet]");
+
+    magnets.forEach((magnet) => {
+      const inner = magnet.querySelector<HTMLElement>("[data-magnet-inner]");
+      if (!inner) return;
+
+      const padding = Number(magnet.getAttribute("data-padding"));
+      const disabled = magnet.getAttribute("data-disabled") === "true";
+      const strength = Number(magnet.getAttribute("data-strength"));
+      const activeTransition =
+        magnet.getAttribute("data-active-transition") || "";
+      const inactiveTransition =
+        magnet.getAttribute("data-inactive-transition") || "";
+
+      const handleMouseMove = (e: MouseEvent) => {
+        if (disabled || !inner) return;
+
+        const { left, top, width, height } = magnet.getBoundingClientRect();
+        const centerX = left + width / 2;
+        const centerY = top + height / 2;
+
+        const distX = Math.abs(centerX - e.clientX);
+        const distY = Math.abs(centerY - e.clientY);
+
+        if (distX < width / 2 + padding && distY < height / 2 + padding) {
+          const offsetX = (e.clientX - centerX) / strength;
+          const offsetY = (e.clientY - centerY) / strength;
+
+          inner.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0)`;
+          inner.style.transition = activeTransition;
+        } else {
+          inner.style.transform = "translate3d(0, 0, 0)";
+          inner.style.transition = inactiveTransition;
+        }
+      };
+
+      window.addEventListener("mousemove", handleMouseMove);
+
+      // Armazenar função de cleanup
+      cleanupFunctions.push(() => {
+        window.removeEventListener("mousemove", handleMouseMove);
+        if (inner) {
+          inner.style.transform = "";
+          inner.style.transition = "";
+        }
+      });
+    });
+  }
+
+  // Inicializar na carga da página
+  initMagnets();
+</script>

@@ -61,13 +61,14 @@ function resolvePluginLinkTarget(target: LinkTarget): string {
     const path = target.path.startsWith("/") ? target.path : `/${target.path}`;
     return `${base}/_emdash/admin/plugins/seo-orclick${path}`;
   }
-  if (target.kind === "content-edit") {
-    return `${base}/_emdash/admin/content/${encodeURIComponent(target.collection)}/${encodeURIComponent(target.id)}`;
+  if (target.kind === "content") {
+    const url = `${base}/_emdash/admin/content/${encodeURIComponent(target.collection)}/${encodeURIComponent(target.id)}`;
+    return target.locale ? `${url}?locale=${encodeURIComponent(target.locale)}` : url;
   }
-  if (target.kind === "content-list") {
-    return `${base}/_emdash/admin/content/${encodeURIComponent(target.collection)}`;
+  if (target.kind === "plugin-settings") {
+    return `${base}/_emdash/admin/plugins-manager/seo-orclick/settings`;
   }
-  if (target.kind === "url") return target.url;
+  if (target.kind === "external") return target.url;
   return `${base}/_emdash/admin`;
 }
 

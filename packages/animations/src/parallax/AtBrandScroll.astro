@@ -1,0 +1,109 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={["at-brand-scroll", className]} data-brand-scroll-root>
+  <slot />
+</div>
+
+<script>
+  import { gsap } from "gsap";
+
+  const LOGO_HEIGHT_MOBILE = 60;
+  const LOGO_HEIGHT_DESKTOP = 70;
+  const timelines = new WeakMap<HTMLElement, ReturnType<typeof gsap.timeline>>();
+
+  function getFallbackLogoHeight() {
+    return window.matchMedia("(max-width: 991px)").matches ? LOGO_HEIGHT_MOBILE : LOGO_HEIGHT_DESKTOP;
+  }
+
+  function prepareTrack(root: HTMLElement) {
+    const existingTrack = root.querySelector<HTMLElement>(":scope > .brand-logo-viewport > .brand-logo-track");
+    if (existingTrack) {
+      existingTrack.querySelectorAll<HTMLElement>(":scope > [data-brand-scroll-clone='true']").forEach((slide) => {
+        slide.remove();
+      });
+
+      const slides = Array.from(existingTrack.querySelectorAll<HTMLElement>(":scope > .brand-logo-slide"));
+      return { track: existingTrack, slides };
+    }
+
+    const slides = Array.from(root.querySelectorAll<HTMLElement>(":scope > *")).filter(
+      (slide) => !slide.classList.contains("brand-logo-viewport"),
+    );
+    if (!slides.length) return null;
+
+    const viewport = document.createElement("div");
+    viewport.className = "brand-logo-viewport";
+    const track = document.createElement("div");
+    track.className = "brand-logo-track";
+
+    root.insertBefore(viewport, slides[0]);
+    viewport.appendChild(track);
+
+    const shuffled = slides.slice().sort(() => Math.random() - 0.5);
+    shuffled.forEach((slide) => track.appendChild(slide));
+
+    return { track, slides: shuffled };
+  }
+
+  function getLogoHeight(track: HTMLElement, slides: HTMLElement[]) {
+    const viewport = track.parentElement;
+    return (
+      slides[0]?.getBoundingClientRect().height ||
+      viewport?.getBoundingClientRect().height ||
+      getFallbackLogoHeight()
+    );
+  }
+
+  function initBrandScroll(root: HTMLElement) {
+    const existingTimeline = timelines.get(root);
+    if (root.dataset.brandScrollInitialized === "true" && existingTimeline) return;
+
+    existingTimeline?.kill();
+
+    const prepared = prepareTrack(root);
+    if (!prepared || !prepared.slides.length) return;
+
+    root.dataset.brandScrollInitialized = "true";
+
+    const { track, slides } = prepared;
+    const LOGO_HEIGHT = getLogoHeight(track, slides);
+    const clone = slides[0].cloneNode(true) as HTMLElement;
+    clone.dataset.brandScrollClone = "true";
+    track.appendChild(clone);
+
+    gsap.set(track, { y: 0 });
+
+    const initialDelay = Math.random() * 1.5;
+    const scrollDuration = 1;
+    const pauseDuration = 1 + Math.random() * 0.8;
+    const tl = gsap.timeline({ repeat: -1 });
+
+    tl.to({}, { duration: initialDelay });
+    for (let i = 0; i < slides.length; i++) {
+      tl.to({}, { duration: pauseDuration });
+      const yNext = -(i + 1) * LOGO_HEIGHT;
+      tl.to(track, { y: yNext, duration: scrollDuration, ease: "power2.inOut" });
+    }
+    tl.add(() => gsap.set(track, { y: 0 }));
+
+    timelines.set(root, tl);
+  }
+
+  function initAll(event?: Event) {
+    requestAnimationFrame(() => {
+      const ticker = event && "detail" in event ? (event as CustomEvent).detail?.ticker : null;
+      const scope = ticker instanceof HTMLElement ? ticker : document;
+      scope.querySelectorAll<HTMLElement>("[data-brand-scroll-root]").forEach(initBrandScroll);
+    });
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+  document.addEventListener("carousel:ticker-ready", initAll);
+</script>

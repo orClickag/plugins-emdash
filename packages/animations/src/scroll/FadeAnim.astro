@@ -1,0 +1,75 @@
+---
+interface Props {
+  as?: "div" | "span" | "section" | "article" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "a";
+  class?: string;
+  from?: "top" | "bottom" | "left" | "right";
+  offset?: number;
+  duration?: number;
+  delay?: number;
+  ease?: string;
+  onScroll?: boolean;
+}
+
+const {
+  as: Tag = "div",
+  class: className,
+  from = "bottom",
+  offset = 40,
+  duration = 0.75,
+  delay = 0.15,
+  ease = "power2.out",
+  onScroll = true,
+} = Astro.props;
+---
+
+<Tag
+  class:list={["at-fade-anim", className]}
+  data-fade-anim-root
+  data-fade-from={from}
+  data-fade-offset={offset}
+  data-duration={duration}
+  data-delay={delay}
+  data-ease={ease}
+  data-on-scroll={onScroll ? "1" : "0"}
+>
+  <slot />
+</Tag>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  function initFadeAnim(el: HTMLElement) {
+    if (el.dataset.fadeAnimInitialized === "true") return;
+    el.dataset.fadeAnimInitialized = "true";
+
+    const fadeOffset = parseFloat(el.dataset.fadeOffset ?? "40") || 40;
+    const duration = parseFloat(el.dataset.duration ?? "0.75") || 0.75;
+    const fadeFrom = (el.dataset.fadeFrom ?? "bottom").toLowerCase();
+    const onScroll = el.dataset.onScroll ?? "1";
+    const delay = parseFloat(el.dataset.delay ?? "0.15") || 0.15;
+    const ease = el.dataset.ease ?? "power2.out";
+
+    const x =
+      fadeFrom === "left" ? -fadeOffset : fadeFrom === "right" ? fadeOffset : 0;
+    const y =
+      fadeFrom === "top" ? -fadeOffset : fadeFrom === "bottom" ? fadeOffset : 0;
+
+    const vars: Record<string, unknown> = { opacity: 0, ease, duration, delay, x, y };
+
+    if (onScroll === "1") {
+      vars.scrollTrigger = { trigger: el, start: "top 85%" };
+    }
+
+    gsap.from(el, vars);
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-fade-anim-root]").forEach(initFadeAnim);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

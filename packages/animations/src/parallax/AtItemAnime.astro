@@ -1,0 +1,52 @@
+---
+interface Props {
+  class?: string;
+  direction?: "left" | "right";
+}
+
+const { class: className, direction = "left" } = Astro.props;
+---
+
+<div class:list={["at-item-anime-area", className]} data-item-anime-root data-direction={direction}>
+  <slot />
+</div>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  function initAtItemAnime(area: HTMLElement) {
+    if (area.dataset.itemAnimeInitialized === "true") return;
+
+    const marqueEls = Array.from(area.querySelectorAll<HTMLElement>(":scope > *"));
+    if (!marqueEls.length) return;
+
+    area.dataset.itemAnimeInitialized = "true";
+
+    const direction = area.dataset.direction === "right" ? "right" : "left";
+    const fromX = direction === "left" ? "35%" : "-35%";
+    const toX = direction === "left" ? "-200%" : "200%";
+
+    gsap.set(marqueEls, { x: fromX });
+    gsap
+      .timeline({
+        scrollTrigger: {
+          trigger: area,
+          start: "-1000 0%",
+          end: "bottom 0%",
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
+      })
+      .to(marqueEls, { x: toX });
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-item-anime-root]").forEach(initAtItemAnime);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

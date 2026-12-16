@@ -1,0 +1,140 @@
+---
+import "@orclick/assets/css/vendors/carouselTicker.css";
+
+interface Props {
+  class?: string;
+  direction?: "left" | "right";
+  listClass?: string;
+}
+
+const { class: className, direction = "left", listClass = "" } = Astro.props;
+---
+
+<div
+  class:list={["carouselTicker", direction === "right" && "carouselTicker-right", className]}
+  data-carousel-ticker-root
+>
+  <ul class:list={["carouselTicker__list", listClass]}>
+    <slot />
+  </ul>
+</div>
+
+<script>
+  const SPEED = 1;
+  const DELAY = 40;
+
+  function getItemsWidth(list: HTMLElement, items: HTMLElement[]) {
+    const itemWidth = items.reduce((total, item) => {
+      const cs = window.getComputedStyle(item);
+      const ml = parseFloat(cs.marginLeft) || 0;
+      const mr = parseFloat(cs.marginRight) || 0;
+      return total + item.getBoundingClientRect().width + ml + mr;
+    }, 0);
+
+    return Math.max(list.scrollWidth, itemWidth);
+  }
+
+  function resetNestedBrandScroll(item: HTMLElement) {
+    item.querySelectorAll<HTMLElement>("[data-brand-scroll-root]").forEach((root) => {
+      delete root.dataset.brandScrollInitialized;
+    });
+  }
+
+  function initTicker(ticker: HTMLElement) {
+    if (ticker.dataset.carouselTickerInitialized === "true") return;
+
+    const list = ticker.querySelector<HTMLElement>(":scope > ul");
+    if (!list) return;
+    const sourceItems = Array.from(list.querySelectorAll<HTMLElement>(":scope > li"));
+    if (!sourceItems.length) return;
+
+    const direction: "prev" | "next" = ticker.classList.contains("carouselTicker-right") ? "next" : "prev";
+    const directionSwitcher = direction === "prev" ? -1 : 1;
+
+    const parent = ticker.parentElement;
+    const containerWidth = ticker.getBoundingClientRect().width || (parent ? parent.getBoundingClientRect().width : 0);
+    if (containerWidth === 0) return;
+
+    let items = sourceItems;
+    let itemsWidth = getItemsWidth(list, items);
+    if (itemsWidth === 0) return;
+
+    let repeatIndex = 0;
+    while (itemsWidth <= containerWidth && repeatIndex < 30) {
+      const repeated = sourceItems[repeatIndex % sourceItems.length].cloneNode(true) as HTMLElement;
+      repeated.classList.add("carouselTicker__repeat");
+      resetNestedBrandScroll(repeated);
+      list.appendChild(repeated);
+
+      items = Array.from(list.querySelectorAll<HTMLElement>(":scope > li"));
+      itemsWidth = getItemsWidth(list, items);
+      repeatIndex += 1;
+    }
+
+    if (itemsWidth <= containerWidth || itemsWidth === 0) return;
+
+    ticker.dataset.carouselTickerInitialized = "true";
+
+    items.forEach((item) => {
+      const clone = item.cloneNode(true) as HTMLElement;
+      clone.classList.add("carouselTicker__clone");
+      resetNestedBrandScroll(clone);
+      list.appendChild(clone);
+    });
+
+    const wrap = document.createElement("div");
+    wrap.className = "carouselTicker__wrap";
+    wrap.style.position = "relative";
+    wrap.style.overflow = "hidden";
+    wrap.style.userSelect = "none";
+    wrap.style.width = `${containerWidth}px`;
+    list.parentNode?.insertBefore(wrap, list);
+    wrap.appendChild(list);
+
+    list.style.position = "relative";
+    list.style.width = `${2 * itemsWidth}px`;
+    let leftPos = direction === "next" ? -itemsWidth : 0;
+    list.style.left = `${leftPos}px`;
+
+    let intervalId: number | null = null;
+
+    const tick = () => {
+      leftPos += directionSwitcher * SPEED;
+      if (direction === "prev" && Math.abs(leftPos) >= itemsWidth) {
+        leftPos = 0;
+      } else if (direction === "next" && leftPos >= 0) {
+        leftPos = -itemsWidth;
+      }
+      list.style.left = `${leftPos}px`;
+    };
+
+    const start = () => {
+      if (intervalId !== null) return;
+      intervalId = window.setInterval(tick, DELAY);
+    };
+    const stop = () => {
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    ticker.addEventListener("mouseenter", stop);
+    ticker.addEventListener("mouseleave", start);
+
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) start();
+      else stop();
+    });
+    io.observe(ticker);
+
+    document.dispatchEvent(new CustomEvent("carousel:ticker-ready", { detail: { ticker } }));
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-carousel-ticker-root]").forEach(initTicker);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

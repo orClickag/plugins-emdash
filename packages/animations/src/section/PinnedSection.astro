@@ -1,0 +1,111 @@
+---
+interface Props {
+  id?: string;
+  class?: string;
+  blurSection?: boolean;
+  pinSpacing?: boolean;
+  innerSelector?: string;
+  triggerSelector?: string;
+}
+
+const {
+  id,
+  class: className = "",
+  blurSection = false,
+  pinSpacing = false,
+  innerSelector = ".pinned-section__inner",
+  triggerSelector = ".pinned-section__trigger",
+} = Astro.props;
+---
+
+<div
+  id={id}
+  class:list={["pinned-section", className, { "blur-section": blurSection }]}
+  data-pinned-section-root
+  data-blur-section={blurSection ? "true" : "false"}
+  data-pin-spacing={pinSpacing ? "true" : "false"}
+  data-inner-selector={innerSelector}
+  data-trigger-selector={triggerSelector}
+>
+  <slot />
+</div>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const initPinnedSectionBlur = (section: HTMLElement) => {
+    if (section.dataset.blurSection !== "true") return;
+    if (section.dataset.pinnedBlurInitialized === "true") return;
+
+    const blurContainer = document.querySelector<HTMLElement>(".blur-container");
+    if (!blurContainer) return;
+
+    section.dataset.pinnedBlurInitialized = "true";
+
+    ScrollTrigger.create({
+      trigger: section,
+      start: "top bottom",
+      end: "bottom bottom",
+      onEnter: () => gsap.set(blurContainer, { display: "block" }),
+      onLeave: () => gsap.set(blurContainer, { display: "none" }),
+      onEnterBack: () => gsap.set(blurContainer, { display: "block" }),
+      onLeaveBack: () => gsap.set(blurContainer, { display: "none" }),
+    });
+  };
+
+  const initPinnedSection = (section: HTMLElement) => {
+    if (section.dataset.pinnedSectionInitialized === "true") return;
+
+    const innerSelector = section.dataset.innerSelector;
+    const triggerSelector = section.dataset.triggerSelector;
+
+    if (!innerSelector || !triggerSelector) return;
+
+    const trigger = section.querySelector<HTMLElement>(triggerSelector);
+    const inner = section.querySelector<HTMLElement>(innerSelector);
+
+    if (!trigger || !inner) return;
+
+    section.dataset.pinnedSectionInitialized = "true";
+
+    const media = gsap.matchMedia();
+
+    media.add("(min-width: 1200px)", () => {
+      const scrollTrigger = ScrollTrigger.create({
+        trigger: section,
+        pin: section,
+        start: "bottom bottom",
+        end: "+=100%",
+        scrub: true,
+        pinSpacing: section.dataset.pinSpacing === "true",
+        animation: gsap.to(inner, {
+          autoAlpha: 0.3,
+          y: "-40vh",
+          scale: 0.94,
+          ease: "none",
+        }),
+      });
+
+      return () => scrollTrigger.kill();
+    });
+
+    media.add("(max-width: 1199px)", () => {
+      gsap.set(inner, { clearProps: "all" });
+    });
+  };
+
+  const initPinnedSections = () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-pinned-section-root]")
+      .forEach((section) => {
+        initPinnedSectionBlur(section);
+        initPinnedSection(section);
+      });
+  };
+
+  initPinnedSections();
+  document.addEventListener("astro:page-load", initPinnedSections);
+</script>

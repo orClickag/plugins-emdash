@@ -1,0 +1,35 @@
+.mxd-img-anim {
+  position: relative;
+  overflow: hidden;
+}
+
+.mxd-img-anim img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.mxd-img-anim .mxd-img-anim__absolute {
+  height: 100%;
+}
+
+.mxd-img-anim__main {
+  position: relative;
+  opacity: 1;
+}
+
+.mxd-img-anim__absolute {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mxd-img-anim__absolute.centered-y {
+  left: auto;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}

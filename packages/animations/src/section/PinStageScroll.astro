@@ -1,0 +1,93 @@
+---
+interface Props {
+  class?: string;
+  as?: "div" | "section";
+}
+
+const { class: className, as: Tag = "section" } = Astro.props;
+---
+
+<!--
+  Uso:
+  <PinStageScroll>
+    <div data-stage>
+      <div data-center>...título central...</div>
+      <div data-group>...card 1...</div>
+      <div data-group>...card 2...</div>
+    </div>
+  </PinStageScroll>
+
+  [data-stage]  — elemento que será pinado
+  [data-center] — elemento cujo topo define o pin start e o cálculo de distância
+  [data-group]  — itens que sobem (animados em y)
+-->
+<Tag class:list={["pin-stage-scroll", className]} data-pin-stage-root>
+  <slot />
+</Tag>
+
+<script>
+  async function initPinStageScroll(section: HTMLElement) {
+    if (section.dataset.pinStageInitialized === "true") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const stage = section.querySelector<HTMLElement>("[data-stage]");
+    const center = section.querySelector<HTMLElement>("[data-center]");
+    const groups = Array.from(section.querySelectorAll<HTMLElement>("[data-group]"));
+
+    if (!stage || !center || !groups.length) return;
+
+    section.dataset.pinStageInitialized = "true";
+
+    const { gsap } = await import("gsap");
+    const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+    gsap.registerPlugin(ScrollTrigger);
+
+    const ctx = (gsap as any).context(() => {
+      (gsap as any).matchMedia().add("(min-width: 992px)", () => {
+        const getScrollDistance = () => {
+          let maxBottom = 0;
+          groups.forEach((el) => {
+            const b = el.offsetTop + el.offsetHeight;
+            if (b > maxBottom) maxBottom = b;
+          });
+          const centerTop = center.offsetTop || 0;
+          return Math.max(0, Math.round(maxBottom - centerTop));
+        };
+
+        gsap.set(center, { willChange: "transform" });
+        gsap.set(groups, { willChange: "transform" });
+
+        gsap.timeline({
+          scrollTrigger: {
+            trigger: center,
+            start: "top 10%",
+            end: () => `+=${getScrollDistance()}`,
+            pin: stage,
+            pinSpacing: true,
+            scrub: 1,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+          },
+        }).to(
+          groups,
+          { y: () => -getScrollDistance(), ease: "none" },
+          0
+        );
+      });
+    });
+
+    (section as any).__pinCtx = ctx;
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-pin-stage-root]").forEach(initPinStageScroll);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+  document.addEventListener("astro:before-swap", () => {
+    document.querySelectorAll<HTMLElement>("[data-pin-stage-root]").forEach((el) => {
+      (el as any).__pinCtx?.revert?.();
+    });
+  });
+</script>

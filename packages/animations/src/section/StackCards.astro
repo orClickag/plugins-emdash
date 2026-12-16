@@ -1,0 +1,113 @@
+---
+interface Props {
+  class?: string;
+  cardSelector?: string;
+  stackTopOffset?: number;
+  stackStep?: number;
+  stepScale?: number;
+  initialPeek?: number;
+}
+
+const {
+  class: className,
+  cardSelector = ".stack-card",
+  stackTopOffset = 96,
+  stackStep = 14,
+  stepScale = 0.025,
+  initialPeek = 50,
+} = Astro.props;
+---
+
+<div
+  class:list={["stack-cards-container", className]}
+  data-stack-cards-root
+  data-card-selector={cardSelector}
+  data-stack-top-offset={stackTopOffset}
+  data-stack-step={stackStep}
+  data-step-scale={stepScale}
+  data-initial-peek={initialPeek}
+>
+  <slot />
+</div>
+
+<script>
+  async function initStackCards(container: HTMLElement) {
+    if (container.dataset.stackCardsInitialized === "true") return;
+
+    const cardSelector = container.dataset.cardSelector ?? ".stack-card";
+    const stackCards = Array.from(container.querySelectorAll<HTMLElement>(`:scope > ${cardSelector}`));
+    if (stackCards.length <= 1) return;
+
+    const { gsap } = await import("gsap");
+    const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+    gsap.registerPlugin(ScrollTrigger);
+
+    const mm = (gsap as any).matchMedia();
+    mm.add("(min-width: 992px)", () => {
+      container.dataset.stackCardsInitialized = "true";
+
+      const stackTopOffset = parseFloat(container.dataset.stackTopOffset ?? "96");
+      const stackStep = parseFloat(container.dataset.stackStep ?? "14");
+      const stepScale = parseFloat(container.dataset.stepScale ?? "0.025");
+      const initialPeek = parseFloat(container.dataset.initialPeek ?? "50");
+
+      let tallest = 0;
+      stackCards.forEach((c) => { tallest = Math.max(tallest, c.offsetHeight); });
+
+      stackCards.forEach((card, i) => {
+        gsap.set(card, { position: "absolute", left: 0, right: 0, top: 0, margin: 0, zIndex: i + 1 });
+      });
+      gsap.set(container, {
+        position: "relative",
+        height: tallest + initialPeek * (stackCards.length - 1),
+      });
+
+      const stepDuration = () => window.innerHeight * 0.7;
+
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: container,
+          start: () => "top " + stackTopOffset + "px",
+          end: () => "+=" + stepDuration() * (stackCards.length - 1),
+          pin: true,
+          pinSpacing: true,
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      for (let i = 1; i < stackCards.length; i++) {
+        const incoming = stackCards[i];
+        gsap.set(incoming, { yPercent: 100 });
+        tl.to(incoming, { yPercent: 0, duration: 1 }, i - 1);
+        for (let j = 0; j < i; j++) {
+          tl.to(stackCards[j], {
+            y: (i - j) * stackStep,
+            scale: 1 - (i - j) * stepScale,
+            duration: 1,
+          }, i - 1);
+        }
+      }
+
+      // refresh when images load
+      container.querySelectorAll("img").forEach((img) => {
+        if (!img.complete) img.addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
+      });
+    });
+
+    (container as any).__stackMm = mm;
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-stack-cards-root]").forEach(initStackCards);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+  document.addEventListener("astro:before-swap", () => {
+    document.querySelectorAll<HTMLElement>("[data-stack-cards-root]").forEach((el) => {
+      (el as any).__stackMm?.revert?.();
+    });
+  });
+</script>

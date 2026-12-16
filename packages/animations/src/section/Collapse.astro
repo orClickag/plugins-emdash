@@ -1,0 +1,301 @@
+---
+type TagName = "div" | "section" | "nav" | "ul";
+
+interface Props {
+  id?: string;
+  class?: string;
+  as?: TagName;
+  duration?: number;
+}
+
+const {
+  id,
+  class: className,
+  as: Tag = "div",
+  duration = 350,
+} = Astro.props;
+---
+
+<Tag id={id} class={className} data-collapse-root data-collapse-duration={duration}>
+  <slot />
+</Tag>
+
+<script>
+  import {
+    EFFECT_ATTRIBUTES,
+    EFFECT_CLASSES,
+    EFFECT_SELECTORS,
+  } from "@orclick/lib/constants/effects.ts";
+
+  type CollapseTrigger = HTMLElement;
+  type CollapseRoot = HTMLElement & { __collapseCleanup?: () => void };
+
+  const TOGGLE_ATTRIBUTE = "data-bs-toggle";
+
+  const ensureSelectorHash = (selector: string): string => {
+    if (!selector.startsWith("#")) {
+      return `#${selector.replace(/^#/, "")}`;
+    }
+    return selector;
+  };
+
+  const getTargetSelector = (trigger: CollapseTrigger): string | null => {
+    const dataTarget =
+      trigger.getAttribute("data-bs-target") ??
+      trigger.getAttribute("data-target") ??
+      trigger.getAttribute("aria-controls");
+
+    if (dataTarget && dataTarget !== "#") {
+      return ensureSelectorHash(dataTarget);
+    }
+
+    const href = trigger.getAttribute("href");
+    if (!href || href === "#") return null;
+
+    if (href.startsWith("#")) {
+      return href;
+    }
+
+    try {
+      const url = new URL(href, window.location.href);
+      return url.hash ? ensureSelectorHash(url.hash) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const getScopedElement = (
+    root: HTMLElement,
+    selector: string,
+  ): HTMLElement | null =>
+    root.querySelector<HTMLElement>(selector) ??
+    document.querySelector<HTMLElement>(selector);
+
+  const getTargetElement = (
+    root: HTMLElement,
+    trigger: CollapseTrigger,
+  ): HTMLElement | null => {
+    const selector = getTargetSelector(trigger);
+    return selector ? getScopedElement(root, selector) : null;
+  };
+
+  const ensureTransitionStyles = (
+    collapseElement: HTMLElement,
+    duration: number,
+  ) => {
+    const style = collapseElement.style;
+    if (!style.transition) {
+      style.transition = `height ${duration}ms ease`;
+    }
+    if (!style.overflow) {
+      style.overflow = "hidden";
+    }
+  };
+
+  const setTriggerState = (trigger: CollapseTrigger, isExpanded: boolean) => {
+    trigger.classList.toggle(EFFECT_CLASSES.collapsed, !isExpanded);
+    trigger.setAttribute(EFFECT_ATTRIBUTES.ariaExpanded, isExpanded ? "true" : "false");
+  };
+
+  const getAssociatedTriggers = (
+    root: HTMLElement,
+    collapseElement: HTMLElement,
+  ): CollapseTrigger[] => {
+    if (!collapseElement.id) return [];
+
+    const selector = [
+      `[${TOGGLE_ATTRIBUTE}="collapse"][href="#${collapseElement.id}"]`,
+      `[${TOGGLE_ATTRIBUTE}="collapse"][data-bs-target="#${collapseElement.id}"]`,
+      `[${TOGGLE_ATTRIBUTE}="collapse"][data-target="#${collapseElement.id}"]`,
+      `[${TOGGLE_ATTRIBUTE}="collapse"][aria-controls="${collapseElement.id}"]`,
+    ].join(",");
+
+    const scoped = Array.from(root.querySelectorAll<CollapseTrigger>(selector));
+    if (scoped.length) return scoped;
+    return Array.from(document.querySelectorAll<CollapseTrigger>(selector));
+  };
+
+  const collapseOtherPanels = (
+    root: HTMLElement,
+    collapseElement: HTMLElement,
+    parentSelector: string,
+    timers: Set<number>,
+    duration: number,
+  ) => {
+    const parent = getScopedElement(root, parentSelector);
+    if (!parent) return;
+
+    parent
+      .querySelectorAll<HTMLElement>(EFFECT_SELECTORS.collapseOpen)
+      .forEach((openCollapse) => {
+        if (openCollapse === collapseElement) return;
+
+        const associatedTriggers = getAssociatedTriggers(root, openCollapse);
+        associatedTriggers.forEach((otherTrigger) =>
+          setTriggerState(otherTrigger, false),
+        );
+
+        ensureTransitionStyles(openCollapse, duration);
+        openCollapse.style.height = `${openCollapse.scrollHeight}px`;
+
+        requestAnimationFrame(() => {
+          openCollapse.style.height = "0px";
+        });
+
+        const timeoutId = window.setTimeout(() => {
+          openCollapse.classList.remove(EFFECT_CLASSES.show);
+          openCollapse.style.height = "0px";
+          timers.delete(timeoutId);
+        }, duration);
+        timers.add(timeoutId);
+      });
+  };
+
+  const openCollapse = (
+    trigger: CollapseTrigger,
+    collapseElement: HTMLElement,
+    timers: Set<number>,
+    duration: number,
+  ) => {
+    ensureTransitionStyles(collapseElement, duration);
+    collapseElement.classList.add(EFFECT_CLASSES.show);
+    collapseElement.style.height = "0px";
+
+    const rafId = window.requestAnimationFrame(() => {
+      collapseElement.style.height = `${collapseElement.scrollHeight}px`;
+      setTriggerState(trigger, true);
+    });
+
+    const timeoutId = window.setTimeout(() => {
+      if (collapseElement.classList.contains(EFFECT_CLASSES.show)) {
+        collapseElement.style.height = "auto";
+      }
+      timers.delete(timeoutId);
+    }, duration);
+
+    timers.add(timeoutId);
+    return () => window.cancelAnimationFrame(rafId);
+  };
+
+  const closeCollapse = (
+    trigger: CollapseTrigger,
+    collapseElement: HTMLElement,
+    timers: Set<number>,
+    duration: number,
+  ) => {
+    ensureTransitionStyles(collapseElement, duration);
+    collapseElement.style.height = `${collapseElement.scrollHeight}px`;
+
+    requestAnimationFrame(() => {
+      collapseElement.style.height = "0px";
+    });
+
+    setTriggerState(trigger, false);
+
+    const timeoutId = window.setTimeout(() => {
+      collapseElement.classList.remove(EFFECT_CLASSES.show);
+      collapseElement.style.height = "0px";
+      timers.delete(timeoutId);
+    }, duration);
+
+    timers.add(timeoutId);
+  };
+
+  const initializeState = (
+    trigger: CollapseTrigger,
+    collapseElement: HTMLElement,
+    duration: number,
+  ) => {
+    ensureTransitionStyles(collapseElement, duration);
+    const isShown = collapseElement.classList.contains(EFFECT_CLASSES.show);
+    collapseElement.style.height = isShown ? "auto" : "0px";
+    setTriggerState(trigger, isShown);
+  };
+
+  const initCollapseRoot = (root: CollapseRoot) => {
+    if (root.dataset.collapseRootInitialized === "true") return;
+
+    const triggers = Array.from(
+      root.querySelectorAll<CollapseTrigger>(EFFECT_SELECTORS.collapseTriggers),
+    );
+
+    if (!triggers.length) return;
+
+    const duration = Number(root.dataset.collapseDuration) || 350;
+    const timers = new Set<number>();
+    const rafCleanups: Array<() => void> = [];
+    const cleanupListeners: Array<() => void> = [];
+
+    root.dataset.collapseRootInitialized = "true";
+
+    triggers.forEach((trigger) => {
+      if (trigger.dataset[EFFECT_ATTRIBUTES.collapseInitialized] === "true") {
+        return;
+      }
+
+      const collapseElement = getTargetElement(root, trigger);
+      if (!collapseElement) return;
+
+      trigger.dataset[EFFECT_ATTRIBUTES.collapseInitialized] = "true";
+      initializeState(trigger, collapseElement, duration);
+
+      const handleClick: EventListener = (event) => {
+        event.preventDefault();
+        const currentTrigger = event.currentTarget as CollapseTrigger | null;
+        if (!currentTrigger) return;
+
+        const targetElement = getTargetElement(root, currentTrigger);
+        if (!targetElement) return;
+
+        const isCurrentlyShown = targetElement.classList.contains(EFFECT_CLASSES.show);
+        const parentSelector = targetElement.getAttribute("data-bs-parent");
+
+        if (parentSelector) {
+          collapseOtherPanels(root, targetElement, parentSelector, timers, duration);
+        }
+
+        if (isCurrentlyShown) {
+          closeCollapse(currentTrigger, targetElement, timers, duration);
+        } else {
+          rafCleanups.push(openCollapse(
+            currentTrigger,
+            targetElement,
+            timers,
+            duration,
+          ));
+        }
+      };
+
+      trigger.addEventListener("click", handleClick);
+      cleanupListeners.push(() => {
+        trigger.removeEventListener("click", handleClick);
+        delete trigger.dataset[EFFECT_ATTRIBUTES.collapseInitialized];
+      });
+    });
+
+    root.__collapseCleanup = () => {
+      cleanupListeners.forEach((cleanup) => cleanup());
+      rafCleanups.forEach((cancelRaf) => cancelRaf());
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+      delete root.dataset.collapseRootInitialized;
+      delete root.__collapseCleanup;
+    };
+  };
+
+  const initCollapseRoots = () => {
+    document
+      .querySelectorAll<CollapseRoot>("[data-collapse-root]")
+      .forEach(initCollapseRoot);
+  };
+
+  const cleanupCollapseRoots = () => {
+    document
+      .querySelectorAll<CollapseRoot>("[data-collapse-root]")
+      .forEach((root) => root.__collapseCleanup?.());
+  };
+
+  initCollapseRoots();
+  document.addEventListener("astro:page-load", initCollapseRoots);
+  document.addEventListener("astro:before-swap", cleanupCollapseRoots);
+</script>

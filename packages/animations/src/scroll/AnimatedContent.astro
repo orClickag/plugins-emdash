@@ -1,0 +1,166 @@
+---
+interface Props {
+  distance?: number
+  direction?: 'vertical' | 'horizontal'
+  reverse?: boolean
+  duration?: number
+  ease?: string
+  initialOpacity?: number
+  animateOpacity?: boolean
+  scale?: number
+  threshold?: number
+  delay?: number
+  disappearAfter?: number
+  disappearDuration?: number
+  disappearEase?: string
+  class?: string
+}
+
+const {
+  distance = 100,
+  direction = 'vertical',
+  reverse = false,
+  duration = 0.8,
+  ease = 'power3.out',
+  initialOpacity = 0,
+  animateOpacity = true,
+  scale = 1,
+  threshold = 0.1,
+  delay = 0,
+  disappearAfter = 0,
+  disappearDuration = 0.5,
+  disappearEase = 'power3.in',
+  class: className = '',
+} = Astro.props
+
+const id = `animated-${Math.random().toString(36).slice(2, 9)}`
+---
+
+<div
+  id={id}
+  class={`invisible ${className}`}
+  data-distance={distance}
+  data-direction={direction}
+  data-reverse={reverse}
+  data-duration={duration}
+  data-ease={ease}
+  data-initial-opacity={initialOpacity}
+  data-animate-opacity={animateOpacity}
+  data-scale={scale}
+  data-threshold={threshold}
+  data-delay={delay}
+  data-disappear-after={disappearAfter}
+  data-disappear-duration={disappearDuration}
+  data-disappear-ease={disappearEase}
+>
+  <slot />
+</div>
+
+<script>
+  import { gsap } from 'gsap'
+  import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+  gsap.registerPlugin(ScrollTrigger)
+
+  function mxdTypeAnimations() {
+  // blured text reveal
+  const splitTypes = document.querySelectorAll(".reveal-type");
+  splitTypes.forEach((char,i) => {
+    const text = new SplitType(char, { types: 'words, chars' });
+    gsap.from(text.chars, {
+      scrollTrigger: {
+        trigger: char,
+        start: 'top bottom',
+        end: 'top 60%',
+        scrub: 2,
+        // markers: true
+      },
+      opacity: 0,
+      filter: "blur(10px)",
+      stagger: 0.05
+    });
+  });
+  // split lines text
+  document.querySelectorAll(".mxd-split-lines").forEach((revealLines) => {
+    SplitText.create(revealLines, {
+      type: "words, lines",
+      linesClass: "line",
+      autoSplit: true,
+      mask: "lines",
+      aria: "none",
+      onSplit: (self) => {
+        return gsap.timeline({
+          scrollTrigger: {
+            trigger: revealLines,
+            start: "top bottom",
+            end: "top 90%",
+            toggleActions: "none play none reset",
+            // markers: true
+          },
+        }).from(self.lines, {
+          yPercent: 100,
+          rotation: 1,
+          duration: 0.5,
+          stagger: { amount: 0.2 }
+        });
+      },
+    });
+  });
+  // split lines reverse text
+  document.querySelectorAll(".mxd-split-lines-reverse").forEach((revealLines) => {
+    SplitText.create(revealLines, {
+      type: "words, lines",
+      linesClass: "line",
+      autoSplit: true,
+      mask: "lines",
+      aria: "none",
+      onSplit: (self) => {
+        // console.log("doing");
+        return gsap.timeline({
+          scrollTrigger: {
+            trigger: revealLines,
+            start: "top bottom",
+            end: "top 90%",
+            toggleActions: "none play none reset",
+            // markers: true
+          },
+        }).from(self.lines, {
+          yPercent: -100,
+          rotation: 1,
+          duration: 0.5,
+          stagger: { amount: 0.1 }
+        });
+      },
+    });
+  });
+  // animated chars
+  document.querySelectorAll(".anim-uni-chars").forEach((animChars) => {
+    SplitText.create(animChars, {
+      type: "chars, words",
+      charsClass: "char",
+      mask: "chars",
+      smartWrap: true,
+      aria: "none",
+      onSplit: (self) => {
+        gsap.timeline({
+          scrollTrigger: {
+            trigger: animChars,
+            start: "top bottom",
+            end: "top 80%",
+            toggleActions: "none play none reset",
+            ease: "custom",
+            // markers: true
+          },
+        }).from(self.chars, {
+          yPercent: 100,
+          autoAlpha: 0,
+          duration: 0.6,
+          stagger: {
+            amount: 0.3,
+          }
+        });
+      },
+    });
+  });
+}
+</script>

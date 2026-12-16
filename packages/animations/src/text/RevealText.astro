@@ -1,0 +1,88 @@
+---
+import { decodeHtml, renderToken, stripHtml } from "./revealText";
+
+interface Props {
+  text?: string;
+  as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span" | "div";
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { text, as: Tag = "span", class: className, ...attrs } = Astro.props;
+
+const slotHtml = text === undefined && Astro.slots.has("default")
+  ? await Astro.slots.render("default")
+  : "";
+const content = (text ?? decodeHtml(stripHtml(slotHtml))).trim();
+const html = content.split(/(\s+)/).map(renderToken).join("");
+const ariaLabel = typeof attrs["aria-label"] === "string"
+  ? attrs["aria-label"]
+  : content;
+---
+
+<Tag
+  {...attrs}
+  class:list={["reveal-text", className]}
+  data-reveal-text-root
+  aria-label={ariaLabel}
+  set:html={html}
+/>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const contexts = new Map<HTMLElement, gsap.Context>();
+  let generation = 0;
+
+  function initRevealText(el: HTMLElement) {
+    if (contexts.has(el)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const chars = Array.from(el.querySelectorAll<HTMLElement>(".split-char"));
+    if (!chars.length) return;
+
+    const context = gsap.context(() => {
+      gsap.set(chars, { opacity: 0.3, x: -7 });
+      gsap.to(chars, {
+        x: 0,
+        y: 0,
+        opacity: 1,
+        duration: 0.7,
+        stagger: 0.02,
+        scrollTrigger: {
+          trigger: el,
+          start: "top 80%",
+          end: "top 20%",
+          scrub: 1,
+          invalidateOnRefresh: true,
+        },
+      });
+    }, el);
+    contexts.set(el, context);
+  }
+
+  function mountAll() {
+    document.querySelectorAll<HTMLElement>("[data-reveal-text-root]").forEach(initRevealText);
+    ScrollTrigger.refresh();
+  }
+
+  function start() {
+    const currentGeneration = generation;
+    requestAnimationFrame(() => {
+      void document.fonts.ready.then(() => {
+        if (currentGeneration === generation) mountAll();
+      });
+    });
+  }
+
+  start();
+  document.addEventListener("astro:page-load", start);
+  document.addEventListener("astro:before-swap", () => {
+    generation++;
+    contexts.forEach((context) => context.revert());
+    contexts.clear();
+  });
+</script>

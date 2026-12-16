@@ -1,0 +1,75 @@
+---
+interface Props {
+  text: string;
+  as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span";
+  class?: string;
+}
+
+const { text, as: Tag = "span", class: className } = Astro.props;
+---
+
+<Tag class={className} data-char-fade-root aria-label={text}>{text}</Tag>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  function mountCharFade(el: HTMLElement) {
+    if (el.dataset.charFadeInitialized === "true") return;
+    el.dataset.charFadeInitialized = "true";
+
+    const text = el.textContent ?? "";
+    el.textContent = "";
+
+    const chars = text.split("").map((char) => {
+      const span = document.createElement("span");
+      span.textContent = char === " " ? " " : char;
+      span.setAttribute("aria-hidden", "true");
+      span.style.display = "inline-block";
+      span.style.opacity = "0";
+      span.style.transform = "translateY(20px)";
+      el.appendChild(span);
+      return span;
+    });
+
+    gsap.to(chars, {
+      opacity: 1,
+      y: 0,
+      duration: 0.4,
+      stagger: 0.03,
+      ease: "power2.out",
+      scrollTrigger: {
+        trigger: el,
+        start: "top 85%",
+        invalidateOnRefresh: true,
+      },
+    });
+  }
+
+  function mountAll() {
+    document
+      .querySelectorAll<HTMLElement>("[data-char-fade-root]")
+      .forEach(mountCharFade);
+    window.setTimeout(() => ScrollTrigger.refresh(), 300);
+  }
+
+  function start() {
+    requestAnimationFrame(() => {
+      if ("fonts" in document) {
+        void document.fonts.ready.then(mountAll);
+        return;
+      }
+      mountAll();
+    });
+  }
+
+  start();
+  document.addEventListener("astro:page-load", () => {
+    document.querySelectorAll<HTMLElement>("[data-char-fade-root]").forEach((el) => {
+      delete el.dataset.charFadeInitialized;
+    });
+    start();
+  });
+</script>

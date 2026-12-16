@@ -1,0 +1,319 @@
+.blur-container {
+  position: fixed;
+  bottom: 0;
+  left: 0%;
+  -webkit-box-flex: 0;
+  -moz-box-flex: 0;
+  -ms-flex: none;
+  flex: none;
+  width: 100%;
+  height: 240px;
+  pointer-events: none;
+  z-index: 10;
+  display: none;
+}
+@media only screen and (min-width: 1200px) {
+  .blur-container {
+    height: 300px;
+  }
+}
+
+.blur-layer {
+  position: absolute;
+  inset: 0;
+  -moz-border-radius: 0;
+  border-radius: 0;
+  pointer-events: none;
+}
+
+.blur-1 {
+  z-index: 1;
+  -webkit-backdrop-filter: blur(0.078125px);
+  backdrop-filter: blur(0.078125px);
+  -webkit-mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    from(rgba(0, 0, 0, 0)),
+    color-stop(12.5%, rgb(0, 0, 0)),
+    color-stop(25%, rgb(0, 0, 0)),
+    color-stop(37.5%, rgba(0, 0, 0, 0))
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgb(0, 0, 0) 12.5%,
+    rgb(0, 0, 0) 25%,
+    rgba(0, 0, 0, 0) 37.5%
+  );
+  mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    from(rgba(0, 0, 0, 0)),
+    color-stop(12.5%, rgb(0, 0, 0)),
+    color-stop(25%, rgb(0, 0, 0)),
+    color-stop(37.5%, rgba(0, 0, 0, 0))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgb(0, 0, 0) 12.5%,
+    rgb(0, 0, 0) 25%,
+    rgba(0, 0, 0, 0) 37.5%
+  );
+}
+
+.blur-2 {
+  z-index: 2;
+  -webkit-backdrop-filter: blur(0.15625px);
+  backdrop-filter: blur(0.15625px);
+  -webkit-mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(12.5%, rgba(0, 0, 0, 0)),
+    color-stop(25%, rgb(0, 0, 0)),
+    color-stop(37.5%, rgb(0, 0, 0)),
+    color-stop(50%, rgba(0, 0, 0, 0))
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 12.5%,
+    rgb(0, 0, 0) 25%,
+    rgb(0, 0, 0) 37.5%,
+    rgba(0, 0, 0, 0) 50%
+  );
+  mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(12.5%, rgba(0, 0, 0, 0)),
+    color-stop(25%, rgb(0, 0, 0)),
+    color-stop(37.5%, rgb(0, 0, 0)),
+    color-stop(50%, rgba(0, 0, 0, 0))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 12.5%,
+    rgb(0, 0, 0) 25%,
+    rgb(0, 0, 0) 37.5%,
+    rgba(0, 0, 0, 0) 50%
+  );
+}
+
+.blur-3 {
+  z-index: 3;
+  -webkit-backdrop-filter: blur(0.3125px);
+  backdrop-filter: blur(0.3125px);
+  -webkit-mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(25%, rgba(0, 0, 0, 0)),
+    color-stop(37.5%, rgb(0, 0, 0)),
+    color-stop(50%, rgb(0, 0, 0)),
+    color-stop(62.5%, rgba(0, 0, 0, 0))
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 25%,
+    rgb(0, 0, 0) 37.5%,
+    rgb(0, 0, 0) 50%,
+    rgba(0, 0, 0, 0) 62.5%
+  );
+  mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(25%, rgba(0, 0, 0, 0)),
+    color-stop(37.5%, rgb(0, 0, 0)),
+    color-stop(50%, rgb(0, 0, 0)),
+    color-stop(62.5%, rgba(0, 0, 0, 0))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 25%,
+    rgb(0, 0, 0) 37.5%,
+    rgb(0, 0, 0) 50%,
+    rgba(0, 0, 0, 0) 62.5%
+  );
+}
+
+.blur-4 {
+  z-index: 4;
+  -webkit-backdrop-filter: blur(0.625px);
+  backdrop-filter: blur(0.625px);
+  -webkit-mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(37.5%, rgba(0, 0, 0, 0)),
+    color-stop(50%, rgb(0, 0, 0)),
+    color-stop(62.5%, rgb(0, 0, 0)),
+    color-stop(75%, rgba(0, 0, 0, 0))
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 37.5%,
+    rgb(0, 0, 0) 50%,
+    rgb(0, 0, 0) 62.5%,
+    rgba(0, 0, 0, 0) 75%
+  );
+  mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(37.5%, rgba(0, 0, 0, 0)),
+    color-stop(50%, rgb(0, 0, 0)),
+    color-stop(62.5%, rgb(0, 0, 0)),
+    color-stop(75%, rgba(0, 0, 0, 0))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 37.5%,
+    rgb(0, 0, 0) 50%,
+    rgb(0, 0, 0) 62.5%,
+    rgba(0, 0, 0, 0) 75%
+  );
+}
+
+.blur-5 {
+  z-index: 5;
+  -webkit-backdrop-filter: blur(1.25px);
+  backdrop-filter: blur(1.25px);
+  -webkit-mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(50%, rgba(0, 0, 0, 0)),
+    color-stop(62.5%, rgb(0, 0, 0)),
+    color-stop(75%, rgb(0, 0, 0)),
+    color-stop(87.5%, rgba(0, 0, 0, 0))
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 50%,
+    rgb(0, 0, 0) 62.5%,
+    rgb(0, 0, 0) 75%,
+    rgba(0, 0, 0, 0) 87.5%
+  );
+  mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(50%, rgba(0, 0, 0, 0)),
+    color-stop(62.5%, rgb(0, 0, 0)),
+    color-stop(75%, rgb(0, 0, 0)),
+    color-stop(87.5%, rgba(0, 0, 0, 0))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 50%,
+    rgb(0, 0, 0) 62.5%,
+    rgb(0, 0, 0) 75%,
+    rgba(0, 0, 0, 0) 87.5%
+  );
+}
+
+.blur-6 {
+  z-index: 6;
+  -webkit-backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(2.5px);
+  -webkit-mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(62.5%, rgba(0, 0, 0, 0)),
+    color-stop(75%, rgb(0, 0, 0)),
+    color-stop(87.5%, rgb(0, 0, 0)),
+    to(rgba(0, 0, 0, 0))
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 62.5%,
+    rgb(0, 0, 0) 75%,
+    rgb(0, 0, 0) 87.5%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(62.5%, rgba(0, 0, 0, 0)),
+    color-stop(75%, rgb(0, 0, 0)),
+    color-stop(87.5%, rgb(0, 0, 0)),
+    to(rgba(0, 0, 0, 0))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 62.5%,
+    rgb(0, 0, 0) 75%,
+    rgb(0, 0, 0) 87.5%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.blur-7 {
+  z-index: 7;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  -webkit-mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(75%, rgba(0, 0, 0, 0)),
+    color-stop(87.5%, rgb(0, 0, 0)),
+    to(rgb(0, 0, 0))
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 75%,
+    rgb(0, 0, 0) 87.5%,
+    rgb(0, 0, 0) 100%
+  );
+  mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(75%, rgba(0, 0, 0, 0)),
+    color-stop(87.5%, rgb(0, 0, 0)),
+    to(rgb(0, 0, 0))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 75%,
+    rgb(0, 0, 0) 87.5%,
+    rgb(0, 0, 0) 100%
+  );
+}
+
+.blur-8 {
+  z-index: 8;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(87.5%, rgba(0, 0, 0, 0)),
+    to(rgb(0, 0, 0))
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 87.5%,
+    rgb(0, 0, 0) 100%
+  );
+  mask-image: -webkit-gradient(
+    linear,
+    left top,
+    left bottom,
+    color-stop(87.5%, rgba(0, 0, 0, 0)),
+    to(rgb(0, 0, 0))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 87.5%,
+    rgb(0, 0, 0) 100%
+  );
+}

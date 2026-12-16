@@ -1,0 +1,299 @@
+---
+// ScrollSectionEffects.astro
+// Compilado em formato Astro para efeitos GSAP ScrollTrigger
+---
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  let cleanups: Array<() => void> = [];
+
+  function teardown() {
+    cleanups.forEach((cleanup) => cleanup());
+    cleanups = [];
+  }
+
+  function init() {
+    teardown();
+
+    const ctx = gsap.context(() => {
+      // —— 24. postbox-scroll-zoom (clip-path inset reveal 200×100 → full, marquee fade, play btn at 0.78) ——
+      document.querySelectorAll<HTMLElement>(".postbox-scroll-zoom").forEach((section) => {
+        const itemwrap = section.querySelector<HTMLElement>(".postbox-item");
+        const img = section.querySelector<HTMLElement>(".postbox-scroll-zoom-img");
+        const playBtn = section.querySelector<HTMLElement>(".postbox-scroll-zoom-play");
+        const marquee = section.querySelector<HTMLElement>(".postbox-scroll-zoom-marquee");
+        if (!itemwrap || !img || !playBtn) return;
+
+        const REVEAL_W = 200;
+        const REVEAL_H = 100;
+        const RADIUS_START = 4;
+        const RADIUS_END = 42;
+
+        const computeInset = () => {
+          const rect = img.getBoundingClientRect();
+          const insetX = Math.max((rect.width - REVEAL_W) / 2, 0);
+          const insetY = Math.max((rect.height - REVEAL_H) / 2, 0);
+          return { insetX, insetY };
+        };
+
+        const setInitialClip = () => {
+          const { insetX, insetY } = computeInset();
+          gsap.set(img, {
+            clipPath: `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px round ${RADIUS_START}px)`,
+          });
+        };
+        setInitialClip();
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: itemwrap,
+            start: "top top",
+            end: "bottom top",
+            pin: true,
+            scrub: 1,
+            toggleActions: "play none none reverse",
+            invalidateOnRefresh: true,
+          },
+        });
+        tl.fromTo(
+          img,
+          {
+            clipPath: () => {
+              const { insetX, insetY } = computeInset();
+              return `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px round ${RADIUS_START}px)`;
+            },
+            ease: "none",
+          },
+          {
+            clipPath: `inset(0px 0px 0px 0px round ${RADIUS_END}px)`,
+            duration: 1,
+            ease: "none",
+          },
+          0
+        );
+        if (marquee) {
+          tl.fromTo(
+            marquee,
+            { opacity: 1 },
+            { opacity: 0, ease: "none", duration: 0.6 },
+            0
+          );
+        }
+        tl.fromTo(
+          playBtn,
+          { opacity: 0, scale: 0.5 },
+          { opacity: 1, scale: 1, ease: "none" },
+          0.78
+        );
+        tl.call(
+          () => section.classList.add("postbox-scroll-zoom-ready"),
+          [],
+          0.78
+        );
+      });
+
+      // —— 32. section-fix (pin section-title + stacking cards + active nav) ——
+      const sectionFixList = document.querySelectorAll<HTMLElement>(".section-fix");
+      sectionFixList.forEach((sectionFix) => {
+        const sectionTitlePin = sectionFix.querySelector(".section-title-pin");
+        const scrollSectionEl = sectionFix.querySelector<HTMLElement>(
+          ".scroll-section.vertical-section"
+        );
+        if (!scrollSectionEl || !sectionTitlePin) return;
+        const wrapper = scrollSectionEl.querySelector<HTMLElement>(".wrapper");
+        if (!wrapper) return;
+        const items = wrapper.querySelectorAll<HTMLElement>(".item");
+        if (!items.length) return;
+
+        gsap.set(items[0], { minHeight: "100vh", height: "auto" });
+        items.forEach((item, index) => {
+          if (index !== 0) gsap.set(item, { yPercent: 100 });
+        });
+
+        const scrollDistance = items.length * 50;
+        const navList = sectionFix.querySelector(".navigation-active-item");
+        const navItems = navList ? Array.from(navList.querySelectorAll<HTMLElement>("li .item")) : [];
+
+        // Garante um item ativo (clicável) antes de qualquer evento de scroll disparar onUpdate
+        items.forEach((el, i) => el.classList.toggle("active", i === 0));
+        navItems.forEach((el, i) => el.classList.toggle("active", i === 0));
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionFix,
+            pin: true,
+            start: "top top",
+            end: () => `+=${scrollDistance}%`,
+            scrub: 1,
+            invalidateOnRefresh: true,
+            onUpdate(self) {
+              const progress = Math.min(Math.max(self.progress, 0), 0.9999);
+              const index = Math.min(
+                Math.floor(progress * items.length),
+                items.length - 1
+              );
+              items.forEach((el, i) => el.classList.toggle("active", i === index));
+              navItems.forEach((el, i) => el.classList.toggle("active", i === index));
+            },
+          },
+          defaults: { ease: "none", duration: 1 },
+        });
+
+        items.forEach((item, index) => {
+          tl.to(item, { scale: 0.9 });
+          if (items[index + 1]) {
+            tl.to(items[index + 1], { yPercent: 0 }, "<");
+          }
+        });
+
+        function updateActiveByProgress() {
+          if (tl.scrollTrigger && tl.scrollTrigger.isActive()) {
+            const progress = Math.min(
+              Math.max(tl.scrollTrigger.progress ?? 0, 0),
+              0.9999
+            );
+            const index = Math.min(
+              Math.floor(progress * items.length),
+              items.length - 1
+            );
+            items.forEach((el, i) => el.classList.toggle("active", i === index));
+            navItems.forEach((el, i) => el.classList.toggle("active", i === index));
+          }
+        }
+
+        ScrollTrigger.addEventListener("scroll", updateActiveByProgress);
+        cleanups.push(() => {
+          ScrollTrigger.removeEventListener("scroll", updateActiveByProgress);
+        });
+      });
+
+      // —— 33. section-title-pin (min-width: 1400px, skip if inside .section-fix) ——
+      gsap.matchMedia().add("(min-width: 1400px)", () => {
+        const panels = document.querySelectorAll<HTMLElement>(".section-title-pin");
+        panels.forEach((section) => {
+          if (!section || section.closest(".section-fix")) return;
+          gsap.to(section, {
+            scrollTrigger: {
+              trigger: section,
+              pin: section,
+              scrub: 1,
+              start: "top bottom+=200",
+              endTrigger: section.closest("section") ?? document.body,
+              end: "bottom top",
+              pinSpacing: false,
+            },
+          });
+        });
+      });
+
+      // —— 51. scroll-section card stacking (skip if inside .section-fix) ——
+      const initScroll = (
+        section: HTMLElement,
+        items: NodeListOf<HTMLElement>,
+        direction: "horizontal" | "vertical"
+      ) => {
+        const itemArr = Array.from(items);
+        itemArr.forEach((item, index) => {
+          gsap.set(item, { zIndex: index });
+          if (index !== 0) {
+            gsap.set(
+              item,
+              direction === "horizontal" ? { xPercent: 100 } : { yPercent: 100 }
+            );
+          }
+        });
+
+        const timeline = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            pin: true,
+            start: "top top",
+            end: () => `+=${itemArr.length * 50}%`,
+            scrub: 1,
+            invalidateOnRefresh: true,
+          },
+          defaults: { ease: "none" },
+        });
+
+        itemArr.forEach((item, index) => {
+          timeline.to(item, { scale: 0.9 });
+          if (itemArr[index + 1]) {
+            timeline.to(
+              itemArr[index + 1],
+              direction === "horizontal" ? { xPercent: 0 } : { yPercent: 0 },
+              "<"
+            );
+          }
+        });
+      };
+
+      document.querySelectorAll<HTMLElement>(".scroll-section").forEach((section) => {
+        if (section.closest(".section-fix")) return;
+        const wrapper = section.querySelector<HTMLElement>(".wrapper");
+        const items = wrapper?.querySelectorAll<HTMLElement>(".item");
+        if (!items?.length) return;
+        const direction = section.classList.contains("horizontal-section")
+          ? "horizontal"
+          : "vertical";
+        initScroll(section, items, direction);
+      });
+    });
+
+    cleanups.push(() => ctx.revert());
+
+    // Track active scrolling
+    let lastScrollAt = 0;
+    const onScrollMark = () => { lastScrollAt = performance.now(); };
+    window.addEventListener("scroll", onScrollMark, { passive: true });
+    cleanups.push(() => window.removeEventListener("scroll", onScrollMark));
+
+    // Debounced refresh
+    let refreshTimer: number | null = null;
+    const QUIET_MS = 200;
+    const SCROLL_GUARD_MS = 150;
+    const scheduleRefresh = () => {
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        if (performance.now() - lastScrollAt < SCROLL_GUARD_MS) {
+          scheduleRefresh();
+          return;
+        }
+        refreshTimer = null;
+        ScrollTrigger.refresh();
+      }, QUIET_MS);
+    };
+    cleanups.push(() => {
+      if (refreshTimer !== null) {
+        window.clearTimeout(refreshTimer);
+        refreshTimer = null;
+      }
+    });
+
+    requestAnimationFrame(() => ScrollTrigger.refresh());
+
+    const ro = new ResizeObserver(scheduleRefresh);
+    ro.observe(document.body);
+    cleanups.push(() => ro.disconnect());
+  }
+
+  // Initialize on load
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  const onLoad = () => {
+    ScrollTrigger.refresh();
+  };
+  window.addEventListener("load", onLoad);
+  cleanups.push(() => window.removeEventListener("load", onLoad));
+
+  // Re-initialize on Astro page transitions
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", teardown);
+</script>

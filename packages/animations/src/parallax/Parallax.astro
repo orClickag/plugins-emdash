@@ -1,0 +1,48 @@
+---
+interface Props {
+  as?: "div" | "span";
+  class?: string;
+  speed?: number;
+  range?: number;
+}
+
+const { as: Tag = "div", class: className, speed = 0.5, range = 120 } = Astro.props;
+---
+
+<Tag class:list={["at-parallax", className]} data-parallax-root data-parallax-speed={speed} data-parallax-range={range}>
+  <slot />
+</Tag>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  function initParallax(el: HTMLElement) {
+    if (el.dataset.parallaxInitialized === "true") return;
+    el.dataset.parallaxInitialized = "true";
+
+    const speed = parseFloat(el.dataset.parallaxSpeed ?? "0.5");
+    const range = parseFloat(el.dataset.parallaxRange ?? "120");
+
+    ScrollTrigger.create({
+      trigger: el,
+      start: "top bottom",
+      end: "bottom top",
+      scrub: 1,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        const y = (self.progress - 0.5) * 2 * range * speed;
+        gsap.set(el, { y, force3D: true });
+      },
+    });
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-parallax-root]").forEach(initParallax);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

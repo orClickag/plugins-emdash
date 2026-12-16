@@ -1,0 +1,130 @@
+---
+interface Props {
+  as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span" | "button";
+  class?: string;
+  className?: string;
+  [key: string]: unknown;
+}
+
+const {
+  as: Tag = "span",
+  class: astroClass,
+  className,
+  ...rest
+} = Astro.props;
+
+const resolvedClass = [astroClass, className, "mxd-scramble"]
+  .filter(Boolean)
+  .join(" ");
+---
+
+<Tag class={resolvedClass} data-text-scramble {...rest}>
+  <slot />
+</Tag>
+
+<script>
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const SPEED_MS = 40;
+  const STEP = 1 / 4;
+
+  function isMobile() {
+    return /Mobile|Android|iP(hone|od)|IEMobile|BlackBerry|Kindle|Silk-Accelerated|(hpw|web)OS|Opera M(obi|ini)/i.test(
+      navigator.userAgent,
+    );
+  }
+
+  function initTextScramble(element: HTMLElement) {
+    if (element.dataset.textScrambleInitialized === "true") return;
+
+    const baseText = (element.textContent ?? "").trim();
+    if (!baseText) return;
+
+    element.dataset.textScrambleInitialized = "true";
+    element.dataset.original = element.dataset.original ?? baseText;
+
+    if (!element.hasAttribute("aria-label")) {
+      element.setAttribute("aria-label", baseText);
+    }
+
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const clearIntervalSafe = () => {
+      if (!intervalId) return;
+
+      clearInterval(intervalId);
+      intervalId = null;
+    };
+
+    const runScramble = () => {
+      if (intervalId) return;
+
+      const source = element.dataset.original ?? baseText;
+      let iterations = 0;
+
+      intervalId = setInterval(() => {
+        element.textContent = source
+          .split("")
+          .map((letter, index) => {
+            if (index < iterations) return source[index] ?? letter;
+            return ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+          })
+          .join("");
+
+        if (iterations >= source.length) {
+          clearIntervalSafe();
+        }
+
+        iterations += STEP;
+      }, SPEED_MS);
+    };
+
+    element.addEventListener("pointerenter", runScramble);
+
+    element.addEventListener("pointerleave", () => {
+      clearIntervalSafe();
+      element.textContent = element.dataset.original ?? baseText;
+    });
+
+    // Dispara o scramble uma vez quando o elemento entra na viewport,
+    // equivalente ao antigo `TextScrambleEffect.ts` (ScrollTrigger top 90%, once).
+    const observer = new IntersectionObserver(
+      (entries, obs) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          runScramble();
+          obs.unobserve(element);
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    observer.observe(element);
+  }
+
+  function mountAll() {
+    if (isMobile()) return;
+
+    document
+      .querySelectorAll<HTMLElement>("[data-text-scramble], .mxd-scramble")
+      .forEach(initTextScramble);
+  }
+
+  function start() {
+    requestAnimationFrame(() => {
+      if ("fonts" in document) {
+        void document.fonts.ready.then(mountAll);
+        return;
+      }
+      mountAll();
+    });
+  }
+
+  start();
+  document.addEventListener("astro:page-load", () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-text-scramble], .mxd-scramble")
+      .forEach((el) => {
+        delete el.dataset.textScrambleInitialized;
+      });
+    start();
+  });
+</script>

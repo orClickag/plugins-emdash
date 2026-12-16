@@ -1,0 +1,90 @@
+---
+interface Props {
+  class?: string;
+  as?: "div" | "section";
+}
+
+const { class: className, as: Tag = "section" } = Astro.props;
+---
+
+<!--
+  Uso:
+  <PinIntroStats>
+    <div data-intro-row>...intro content...</div>
+    <div data-stats-container>
+      <div data-stat-1>Stat 1</div>
+      <div data-stat-2>Stat 2</div>
+      <div data-stat-3>Stat 3</div>
+    </div>
+  </PinIntroStats>
+-->
+<Tag class:list={["pin-intro-stats-section", className]} data-pin-intro-stats-root>
+  <slot />
+</Tag>
+
+<script>
+  async function initPinIntroStats(section: HTMLElement) {
+    if (section.dataset.pinIntroStatsInitialized === "true") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const introRow = section.querySelector<HTMLElement>("[data-intro-row]");
+    const stats = section.querySelector<HTMLElement>("[data-stats-container]");
+    const stat1 = section.querySelector<HTMLElement>("[data-stat-1]");
+    const stat2 = section.querySelector<HTMLElement>("[data-stat-2]");
+    const stat3 = section.querySelector<HTMLElement>("[data-stat-3]");
+
+    if (!introRow || !stats || !stat1 || !stat2 || !stat3) return;
+
+    section.dataset.pinIntroStatsInitialized = "true";
+
+    const { gsap } = await import("gsap");
+    const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+    gsap.registerPlugin(ScrollTrigger);
+
+    const ctx = (gsap as any).context(() => {
+      (gsap as any).matchMedia().add("(min-width: 992px)", () => {
+        gsap.set(introRow, { willChange: "transform", zIndex: 3 });
+        gsap.set([stat1, stat2], { willChange: "transform" });
+
+        ScrollTrigger.create({
+          trigger: section,
+          start: "top top",
+          endTrigger: stats,
+          end: "top 50%",
+          pin: introRow,
+          pinSpacing: false,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onEnter: () => gsap.set(introRow, { zIndex: 3 }),
+          onEnterBack: () => gsap.set(introRow, { zIndex: 3 }),
+        });
+
+        const pinCommon = {
+          start: "top top",
+          endTrigger: stat3,
+          end: "top top",
+          pinSpacing: false,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        } as const;
+
+        ScrollTrigger.create({ trigger: stat1, pin: stat1, ...pinCommon });
+        ScrollTrigger.create({ trigger: stat2, pin: stat2, ...pinCommon });
+      });
+    });
+
+    (section as any).__pinCtx = ctx;
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-pin-intro-stats-root]").forEach(initPinIntroStats);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+  document.addEventListener("astro:before-swap", () => {
+    document.querySelectorAll<HTMLElement>("[data-pin-intro-stats-root]").forEach((el) => {
+      (el as any).__pinCtx?.revert?.();
+    });
+  });
+</script>

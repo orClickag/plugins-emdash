@@ -1,0 +1,38 @@
+---
+interface Props {
+  as?: "div" | "span";
+  class?: string;
+}
+
+const { as: Tag = "div", class: className } = Astro.props;
+---
+
+<Tag class:list={["at-scroll-rotate-idle", className]} data-scroll-rotate-idle-root>
+  <slot />
+</Tag>
+
+<script>
+  function initRotateIdle() {
+    const elements = document.querySelectorAll<HTMLElement>("[data-scroll-rotate-idle-root]");
+    if (!elements.length) return;
+
+    let ticking = false;
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const scrollY = window.scrollY;
+        elements.forEach((el) => {
+          el.style.transform = `rotate(${scrollY * 0.2}deg)`;
+        });
+        ticking = false;
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+  }
+
+  initRotateIdle();
+  document.addEventListener("astro:page-load", initRotateIdle);
+</script>

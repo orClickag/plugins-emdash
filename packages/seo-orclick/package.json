@@ -14,7 +14,7 @@
     "test:runtime": "vitest run --config vitest.runtime.config.ts src/__tests__/runtime.test.ts",
     "validate": "emdash-plugin validate",
     "build": "emdash-plugin build && tsdown",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc -p tsconfig.typecheck.json --noEmit"
   },
   "exports": {
     ".": {
@@ -34,31 +34,31 @@
       "types": "./dist/native-plugin.d.mts",
       "default": "./dist/native-plugin.mjs"
     },
-    "./meta": "./src/meta/index.ts",
-    "./meta/Seo.astro": "./src/meta/Seo.astro",
-    "./meta/Meta.astro": "./src/meta/Meta.astro",
-    "./meta/Facebook.astro": "./src/meta/Facebook.astro",
-    "./meta/Twitter.astro": "./src/meta/Twitter.astro",
-    "./tags": "./src/tags/index.ts",
-    "./tags/GoogleTagManager.astro": "./src/tags/GoogleTagManager.astro",
-    "./tags/rybbit.astro": "./src/tags/rybbit.astro",
     "./schema": {
       "types": "./dist/schema.d.mts",
       "default": "./dist/schema.mjs"
     },
-    "./schema/Schema.astro": "./src/schema/Schema.astro"
+    "./components": "./components/index.ts",
+    "./components/Seo.astro": "./components/Seo.astro",
+    "./components/Meta.astro": "./components/Meta.astro",
+    "./components/Facebook.astro": "./components/Facebook.astro",
+    "./components/Twitter.astro": "./components/Twitter.astro",
+    "./components/GoogleTagManager.astro": "./components/GoogleTagManager.astro",
+    "./components/GoogleTagManagerScript.astro": "./components/GoogleTagManagerScript.astro",
+    "./components/rybbit.astro": "./components/rybbit.astro",
+    "./components/Schema.astro": "./components/Schema.astro"
   },
   "files": [
     "dist",
+    "components",
     "src/admin",
     "src/core",
-    "src/meta",
-    "src/tags",
     "src/schema",
     "scripts",
     "emdash-plugin.jsonc",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "!**/__tests__/**"
   ],
   "peerDependencies": {
     "@emdash-cms/blocks": "^1.8.0",

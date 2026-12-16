@@ -1,0 +1,131 @@
+---
+import "./MxdImgAnim.css";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"div"> {
+  className?: string;
+}
+
+const {
+  class: className,
+  className: legacyClassName,
+  style,
+  ...rest
+} = Astro.props;
+
+const resolvedStyle =
+  typeof style === "string"
+    ? `width: 100%; height: 100%; ${style}`
+    : "width: 100%; height: 100%;";
+---
+
+<div
+  class:list={["mxd-img-anim", className, legacyClassName]}
+  style={resolvedStyle}
+  data-mxd-img-anim
+  {...rest}
+>
+  <div class="mxd-img-anim__main" data-mxd-img-main>
+    <slot name="main" />
+  </div>
+  <div data-mxd-img-absolutes>
+    <slot name="absolutes" />
+  </div>
+  <slot />
+</div>
+
+<script>
+  const INTERVAL_MS = 350;
+
+  type MxdImgAnimState = {
+    interval: ReturnType<typeof setInterval> | null;
+    onEnter: () => void;
+    onLeave: () => void;
+  };
+
+  const states = new WeakMap<HTMLElement, MxdImgAnimState>();
+
+  const setOpacity = (element: HTMLElement, value: number) => {
+    element.style.opacity = String(value);
+  };
+
+  const destroyMxdImgAnim = (root: HTMLElement) => {
+    const state = states.get(root);
+    if (!state) return;
+
+    if (state.interval) clearInterval(state.interval);
+    root.removeEventListener("pointerenter", state.onEnter);
+    root.removeEventListener("pointerleave", state.onLeave);
+    states.delete(root);
+  };
+
+  const initMxdImgAnim = (root: HTMLElement) => {
+    destroyMxdImgAnim(root);
+
+    const main = root.querySelector<HTMLElement>("[data-mxd-img-main]");
+    const absoluteSlot = root.querySelector<HTMLElement>(
+      "[data-mxd-img-absolutes]",
+    );
+
+    if (!main || !absoluteSlot) return;
+
+    const slides = Array.from(absoluteSlot.children).filter(
+      (child): child is HTMLElement => child instanceof HTMLElement,
+    );
+
+    if (!slides.length) return;
+
+    absoluteSlot.style.display = "contents";
+    slides.forEach((slide) => {
+      slide.classList.add("mxd-img-anim__absolute");
+      setOpacity(slide, 0);
+    });
+    setOpacity(main, 1);
+
+    let current = 0;
+
+    const state: MxdImgAnimState = {
+      interval: null,
+      onEnter: () => {
+        setOpacity(main, 0);
+        current = 0;
+        slides.forEach((slide, index) => setOpacity(slide, index === 0 ? 1 : 0));
+
+        state.interval = setInterval(() => {
+          setOpacity(slides[current]!, 0);
+          current = (current + 1) % slides.length;
+          setOpacity(slides[current]!, 1);
+        }, INTERVAL_MS);
+      },
+      onLeave: () => {
+        if (state.interval) {
+          clearInterval(state.interval);
+          state.interval = null;
+        }
+
+        slides.forEach((slide) => setOpacity(slide, 0));
+        setOpacity(main, 1);
+      },
+    };
+
+    states.set(root, state);
+    root.addEventListener("pointerenter", state.onEnter);
+    root.addEventListener("pointerleave", state.onLeave);
+  };
+
+  const initMxdImgAnims = () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-mxd-img-anim]")
+      .forEach(initMxdImgAnim);
+  };
+
+  const destroyMxdImgAnims = () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-mxd-img-anim]")
+      .forEach(destroyMxdImgAnim);
+  };
+
+  initMxdImgAnims();
+  document.addEventListener("astro:page-load", initMxdImgAnims);
+  document.addEventListener("astro:before-swap", destroyMxdImgAnims);
+</script>

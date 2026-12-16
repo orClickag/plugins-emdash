@@ -1,0 +1,156 @@
+---
+interface Props {
+  texts?: string[];
+  velocity?: number;
+  className?: string;
+  damping?: number;
+  stiffness?: number;
+  numCopies?: number;
+  componentId?: string;
+}
+
+const {
+  texts = [],
+  velocity = 100,
+  className = "",
+  numCopies = 6,
+  componentId = `scroll-velocity-${Math.random().toString(36).substr(2, 9)}`,
+} = Astro.props;
+
+if (!texts.length) return null;
+
+const actualNumCopies = Math.max(numCopies, 4);
+---
+
+<section class="bg-slate" data-scroll-velocity-container id={componentId}>
+  <div class="relative overflow-hidden">
+    <div
+      class="scroll-velocity-scroller flex whitespace-nowrap text-center text-4xl tracking-[-0.02em] drop-shadow md:text-[4rem] md:leading-[5rem]"
+      data-scroller
+    >
+      <!-- Block original para medir largura -->
+      <div class="flex" data-block-measure>
+        {
+          texts.map((text, index) => (
+            <span class={`flex-shrink-0 ${className}`} data-text-item>
+              {text}&nbsp;
+            </span>
+          ))
+        }
+      </div>
+      <!-- Blocos repetidos para scroll infinito -->
+      {
+        Array.from({ length: actualNumCopies }).map((_, i) => (
+          <div class="flex" data-block-copy>
+            {texts.map((text, index) => (
+              <span class={`flex-shrink-0 ${className}`}>{text}&nbsp;</span>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script define:vars={{ componentId, velocity }}>
+  (function () {
+    const container = document.getElementById(componentId);
+    if (!container) return;
+
+    const scroller = container.querySelector("[data-scroller]");
+    const blockMeasure = container.querySelector("[data-block-measure]");
+    if (!scroller || !blockMeasure) return;
+
+    let blockWidth = blockMeasure.offsetWidth;
+    let currentPosition = 0;
+    let lastTime = performance.now();
+    let lastScrollY = window.scrollY;
+    let directionFactor = 1;
+    let scrollVelocityValue = 0;
+    let animationFrame = null;
+
+    // Atualizar largura do bloco no resize
+    function updateWidth() {
+      blockWidth = blockMeasure.offsetWidth;
+    }
+    window.addEventListener("resize", updateWidth);
+
+    // Função wrap para scroll infinito
+    function wrap(min, max, v) {
+      const range = max - min;
+      return ((((v - min) % range) + range) % range) + min;
+    }
+
+    // Detectar scroll e direção
+    function onScroll() {
+      const scrollY = window.scrollY;
+      const delta = scrollY - lastScrollY;
+      lastScrollY = scrollY;
+
+      scrollVelocityValue = Math.min(Math.abs(delta) * 0.5, 5);
+
+      if (delta < 0) {
+        directionFactor = -1;
+      } else if (delta > 0) {
+        directionFactor = 1;
+      }
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    // Loop de animação
+    function animate() {
+      if (!scroller || blockWidth === 0) {
+        animationFrame = requestAnimationFrame(animate);
+        return;
+      }
+
+      const now = performance.now();
+      const deltaTime = now - lastTime;
+      lastTime = now;
+
+      if (deltaTime > 0) {
+        // Movimento base
+        let moveBy = directionFactor * velocity * (deltaTime / 1000);
+
+        // Adicionar fator de velocidade do scroll
+        moveBy += directionFactor * moveBy * scrollVelocityValue;
+
+        // Atualizar posição
+        currentPosition += moveBy;
+
+        // Aplicar wrap para efeito infinito
+        const wrappedPosition = wrap(-blockWidth, 0, currentPosition);
+
+        // Aplicar transform
+        scroller.style.transform = `translateX(${wrappedPosition}px)`;
+      }
+
+      // Decay da velocidade do scroll
+      scrollVelocityValue *= 0.95;
+
+      animationFrame = requestAnimationFrame(animate);
+    }
+
+    // Iniciar animação
+    animate();
+
+    // Cleanup quando o elemento for removido
+    const observer = new MutationObserver((mutations) => {
+      if (!document.contains(container)) {
+        if (animationFrame) {
+          cancelAnimationFrame(animationFrame);
+        }
+        window.removeEventListener("resize", updateWidth);
+        window.removeEventListener("scroll", onScroll);
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+
+<style>
+  .scroll-velocity-scroller {
+    will-change: transform;
+  }
+</style>

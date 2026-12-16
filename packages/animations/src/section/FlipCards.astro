@@ -1,0 +1,52 @@
+---
+interface Props {
+  class?: string;
+  as?: "div" | "section" | "article";
+}
+
+const { class: className, as: Tag = "div" } = Astro.props;
+---
+
+<Tag class:list={["sec-6-home-15__member", className]} data-flip-card-root>
+  <slot />
+</Tag>
+
+<script>
+  async function initFlipCard(card: HTMLElement) {
+    if (card.dataset.flipCardInitialized === "true") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    card.dataset.flipCardInitialized = "true";
+
+    const { gsap } = await import("gsap");
+    const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+    gsap.registerPlugin(ScrollTrigger);
+
+    gsap.set(card, {
+      transformPerspective: 1200,
+      transformOrigin: "50% 100%",
+      rotationX: 75,
+      force3D: true,
+      willChange: "transform",
+    });
+
+    gsap.to(card, {
+      rotationX: 0,
+      ease: "none",
+      scrollTrigger: {
+        trigger: card,
+        start: "top bottom",
+        end: "top 30%",
+        scrub: true,
+        invalidateOnRefresh: true,
+      },
+    });
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-flip-card-root]").forEach(initFlipCard);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

@@ -1,0 +1,48 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={["at-about-svg-wrap", className]} data-about-svg-root>
+  <slot />
+</div>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  function initAboutSvg(wrap: HTMLElement) {
+    if (wrap.dataset.aboutSvgInitialized === "true") return;
+
+    const svgLeft = wrap.querySelector<SVGSVGElement>(":scope > svg:nth-of-type(1)");
+    const svgCenter = wrap.querySelector<SVGSVGElement>(":scope > svg:nth-of-type(2)");
+    const svgRight = wrap.querySelector<SVGSVGElement>(":scope > svg:nth-of-type(3)");
+    if (!svgLeft && !svgCenter && !svgRight) return;
+
+    wrap.dataset.aboutSvgInitialized = "true";
+
+    const stOpts = { trigger: wrap, start: "top 90%", end: "bottom center", scrub: 1 };
+
+    if (svgLeft) {
+      gsap.from(svgLeft, { transformOrigin: "left center", duration: 1, ease: "power2.out", x: "-100px", scrollTrigger: stOpts });
+    }
+    if (svgCenter) {
+      gsap.from(svgCenter, { transformOrigin: "center center", duration: 1, ease: "power2.out", y: "-100px", scrollTrigger: stOpts });
+    }
+    if (svgRight) {
+      gsap.from(svgRight, { transformOrigin: "right center", duration: 1, ease: "power2.out", x: "100px", scrollTrigger: stOpts });
+    }
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-about-svg-root]").forEach(initAboutSvg);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

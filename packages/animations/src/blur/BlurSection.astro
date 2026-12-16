@@ -1,0 +1,48 @@
+---
+interface Props {
+  as?: "div" | "footer" | "section";
+  id?: string;
+  class?: string;
+}
+
+const { as: Tag = "div", id, class: className = "" } = Astro.props;
+---
+
+<Tag id={id} class:list={["blur-section", className]} data-blur-section-root>
+  <slot />
+</Tag>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const initBlurSection = (section: HTMLElement) => {
+    if (section.dataset.blurSectionInitialized === "true") return;
+
+    const blurContainer = document.querySelector<HTMLElement>(".blur-container");
+    if (!blurContainer) return;
+
+    section.dataset.blurSectionInitialized = "true";
+
+    ScrollTrigger.create({
+      trigger: section,
+      start: "top bottom",
+      end: "bottom bottom",
+      onEnter: () => gsap.set(blurContainer, { display: "block" }),
+      onLeave: () => gsap.set(blurContainer, { display: "none" }),
+      onEnterBack: () => gsap.set(blurContainer, { display: "block" }),
+      onLeaveBack: () => gsap.set(blurContainer, { display: "none" }),
+    });
+  };
+
+  const initBlurSections = () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-blur-section-root]")
+      .forEach(initBlurSection);
+  };
+
+  initBlurSections();
+  document.addEventListener("astro:page-load", initBlurSections);
+</script>

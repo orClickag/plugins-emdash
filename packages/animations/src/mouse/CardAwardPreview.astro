@@ -1,0 +1,131 @@
+---
+interface Props {
+  class?: string;
+  imgSrc: string;
+  rotate?: string;
+}
+
+const { class: className, imgSrc, rotate } = Astro.props;
+---
+
+<div
+  class:list={["card-award", className]}
+  data-card-award-root
+  data-img-award={imgSrc}
+  data-rotate={rotate}
+>
+  <slot />
+</div>
+
+<script>
+  const OFFSET_X = 18;
+  const OFFSET_Y = 18;
+  const HIDE_DELAY = 120;
+  const MOBILE_BREAKPOINT = 768;
+
+  type GsapQuickTo = (value: number) => void;
+
+  function getRotateOptions(card: HTMLElement) {
+    const rotateAttr = card.dataset.rotate;
+    if (!rotateAttr) return { isReversed: false, rotation: -15 };
+    const match = rotateAttr.match(/positive-(\d+)deg/i) || rotateAttr.match(/(\d+)deg/i);
+    const deg = match ? parseInt(match[1], 10) : 15;
+    const isPositive = /positive/i.test(rotateAttr);
+    return { isReversed: isPositive, rotation: isPositive ? deg : -deg };
+  }
+
+  async function initCardAwardPreviews() {
+    const cards = document.querySelectorAll<HTMLElement>("[data-card-award-root]");
+    if (!cards.length) return;
+
+    const { gsap } = await import("gsap");
+
+    let preview = document.querySelector<HTMLDivElement>(".card-award-preview.card-award-hover-preview");
+    if (!preview) {
+      preview = document.createElement("div");
+      preview.className = "card-award-preview card-award-hover-preview";
+      const previewImg = document.createElement("img");
+      previewImg.src = "";
+      previewImg.alt = "";
+      preview.appendChild(previewImg);
+      document.body.appendChild(preview);
+    }
+    const img = preview.querySelector<HTMLImageElement>("img");
+    if (!img) return;
+
+    let xTo: GsapQuickTo | null = null;
+    let yTo: GsapQuickTo | null = null;
+    let curCard: HTMLElement | null = null;
+    let hideTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    function updatePosition(e: MouseEvent) {
+      if (!xTo || !yTo || !curCard) return;
+      const opts = getRotateOptions(curCard);
+      xTo(opts.isReversed ? e.clientX - OFFSET_X : e.clientX + OFFSET_X);
+      yTo(e.clientY + OFFSET_Y);
+    }
+
+    function scheduleHide() {
+      if (hideTimeout) clearTimeout(hideTimeout);
+      hideTimeout = setTimeout(() => {
+        hideTimeout = null;
+        const opts = curCard ? getRotateOptions(curCard) : { isReversed: false };
+        curCard = null;
+        if (!preview) return;
+        gsap.to(preview, {
+          opacity: 0,
+          scale: opts.isReversed ? 1.2 : 0,
+          duration: 0.28,
+          ease: "power2.in",
+          onComplete: () => { gsap.set(preview!, { visibility: "hidden" }); },
+        });
+      }, HIDE_DELAY);
+    }
+
+    function showPreview(card: HTMLElement, e: MouseEvent) {
+      if (!img || !preview) return;
+      if (hideTimeout) { clearTimeout(hideTimeout); hideTimeout = null; }
+      const src = card.dataset.imgAward;
+      if (!src) return;
+      curCard = card;
+      img.src = src;
+      img.alt = card.querySelector(".card-award-title")?.textContent?.trim() ?? "Award";
+      const opts = getRotateOptions(card);
+
+      if (opts.isReversed) {
+        gsap.set(preview, { visibility: "visible", transformOrigin: "right bottom", rotation: opts.rotation, x: e.clientX - OFFSET_X, y: e.clientY + OFFSET_Y, xPercent: -100, yPercent: -100, scale: 0, opacity: 0 });
+        if (!xTo) xTo = gsap.quickTo(preview, "x", { duration: 0.35, ease: "power2.out" });
+        if (!yTo) yTo = gsap.quickTo(preview, "y", { duration: 0.35, ease: "power2.out" });
+        gsap.to(preview, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.15)" });
+      } else {
+        gsap.set(preview, { visibility: "visible", transformOrigin: "left bottom", rotation: opts.rotation, x: e.clientX + OFFSET_X, y: e.clientY + OFFSET_Y, xPercent: 0, yPercent: -100, scale: 0, opacity: 0 });
+        if (!xTo) xTo = gsap.quickTo(preview, "x", { duration: 0.35, ease: "power2.out" });
+        if (!yTo) yTo = gsap.quickTo(preview, "y", { duration: 0.35, ease: "power2.out" });
+        gsap.to(preview, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.15)" });
+      }
+    }
+
+    cards.forEach((card) => {
+      if (card.dataset.cardAwardInitialized === "true") return;
+      card.dataset.cardAwardInitialized = "true";
+      if (!card.dataset.imgAward) return;
+
+      const onEnter = (e: Event) => {
+        if (window.innerWidth < MOBILE_BREAKPOINT) return;
+        showPreview(card, e as MouseEvent);
+        card.addEventListener("mousemove", updatePosition);
+      };
+      const onLeave = (e: Event) => {
+        card.removeEventListener("mousemove", updatePosition);
+        const related = (e as MouseEvent).relatedTarget;
+        if (related instanceof Element && related.closest("[data-card-award-root]")) return;
+        scheduleHide();
+      };
+      card.addEventListener("mouseenter", onEnter);
+      card.addEventListener("mouseleave", onLeave);
+    });
+  }
+
+  initCardAwardPreviews();
+  document.addEventListener("astro:page-load", initCardAwardPreviews);
+</script>

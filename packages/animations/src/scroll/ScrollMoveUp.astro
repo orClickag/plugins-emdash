@@ -1,0 +1,65 @@
+---
+interface Props {
+  as?: "div" | "span";
+  class?: string;
+  variant?: "up" | "up2" | "moveUp";
+}
+
+const { as: Tag = "div", class: className, variant = "up" } = Astro.props;
+---
+
+<Tag class:list={["at-scroll-move-up", className]} data-scroll-move-up-root data-variant={variant}>
+  <slot />
+</Tag>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  function initMoveUp(el: HTMLElement) {
+    if (el.dataset.moveUpInitialized === "true") return;
+    el.dataset.moveUpInitialized = "true";
+
+    const variant = el.dataset.variant ?? "up";
+
+    if (variant === "moveUp") {
+      gsap.to(el, {
+        transformOrigin: "top",
+        y: "-500px",
+        duration: 1,
+        ease: "power2.out",
+        scrollTrigger: { trigger: el, start: "top center", scrub: 1, invalidateOnRefresh: true },
+      });
+      return;
+    }
+
+    if (variant === "up2") {
+      const mm = gsap.matchMedia();
+      mm.add("(min-width: 768px)", () => {
+        gsap.from(el, {
+          y: 80,
+          opacity: 0,
+          duration: 0.8,
+          ease: "power4.out",
+          scrollTrigger: { trigger: el, start: "top bottom", end: "bottom bottom", scrub: 1, invalidateOnRefresh: true },
+        });
+      });
+      return;
+    }
+
+    gsap.to(el, {
+      y: -100,
+      duration: 1.5,
+      scrollTrigger: { trigger: el, start: "top 70%", scrub: 1, invalidateOnRefresh: true },
+    });
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-scroll-move-up-root]").forEach(initMoveUp);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

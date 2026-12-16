@@ -1,0 +1,490 @@
+---
+interface Props {
+  /**
+   * Tipo de efeito hover.
+   * - `"zoom-morph"`: escala + rotação + overlay gradiente
+   * - `"tilt-3d"`: inclinação 3D seguindo o mouse
+   * - `"glitch"`: glitch com camadas deslocadas + hue-rotate
+   * - `"particle"`: partículas flutuando no hover
+   * - `"liquid"": onda líquida subindo + hue-rotate
+   * - `"hologram"`: scan line + hue-rotate
+   * - `"neon"": brilho neon com box-shadow
+   * - `"vintage"`: filtro sépia + overlay radial dourado
+   */
+  type:
+    | "zoom-morph"
+    | "tilt-3d"
+    | "glitch"
+    | "particle"
+    | "liquid"
+    | "hologram"
+    | "neon"
+    | "vintage";
+
+  /**
+   * Classes CSS adicionais no container.
+   */
+  class?: string;
+}
+
+const { type, class: className } = Astro.props;
+
+// Mapeamento type → classe CSS usada no efeito original
+const TYPE_TO_CLASS: Record<string, string> = {
+  "zoom-morph": "hover-effect-1",
+  "tilt-3d": "hover-effect-2",
+  glitch: "hover-effect-3",
+  particle: "hover-effect-4",
+  liquid: "hover-effect-5",
+  hologram: "hover-effect-6",
+  neon: "hover-effect-7",
+  vintage: "hover-effect-8",
+};
+
+const hoverClass = TYPE_TO_CLASS[type] || "hover-effect-1";
+---
+
+<div class:list={[hoverClass, className]} data-image-hover data-hover-type={type}>
+  <slot />
+</div>
+
+<script>
+  const EFFECT_CLASSES = {
+    zoomOverlay: "zoom-overlay",
+    glitchLayer1: "glitch-layer-1",
+    glitchLayer2: "glitch-layer-2",
+    particle: "particle",
+    liquidWave: "liquid-wave",
+    hologramScan: "hologram-scan",
+    vintageOverlay: "vintage-overlay",
+  } as const;
+
+  const processedContainers = new WeakMap<HTMLElement, () => void>();
+
+  // ---- zoom-morph ----
+  function createZoomMorphEffect(container: HTMLElement, img: HTMLImageElement) {
+    let overlayTimeout: number | null = null;
+
+    const onEnter = () => {
+      img.style.transform = "scale(1.05) rotate(1deg)";
+      img.style.filter = "brightness(1.1) contrast(1.1) saturate(1.2)";
+      img.style.borderRadius = "16px";
+
+      const overlay = document.createElement("div");
+      overlay.className = EFFECT_CLASSES.zoomOverlay;
+      overlay.style.cssText =
+        "position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(45deg,rgba(255,255,255,0.1),rgba(0,0,0,0.1));opacity:0;transition:opacity 0.6s;pointer-events:none;border-radius:inherit";
+      container.appendChild(overlay);
+
+      overlayTimeout = window.setTimeout(() => {
+        overlay.style.opacity = "1";
+      }, 100);
+    };
+
+    const onLeave = () => {
+      if (overlayTimeout) {
+        clearTimeout(overlayTimeout);
+        overlayTimeout = null;
+      }
+      img.style.transform = "";
+      img.style.filter = "";
+      img.style.borderRadius = "";
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.zoomOverlay}`)
+        .forEach((el) => el.remove());
+    };
+
+    container.addEventListener("mouseenter", onEnter);
+    container.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      if (overlayTimeout) clearTimeout(overlayTimeout);
+      container.removeEventListener("mouseenter", onEnter);
+      container.removeEventListener("mouseleave", onLeave);
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.zoomOverlay}`)
+        .forEach((el) => el.remove());
+    };
+  }
+
+  // ---- tilt-3d ----
+  function createTilt3DEffect(container: HTMLElement, img: HTMLImageElement) {
+    const onMove = (e: MouseEvent) => {
+      const rect = container.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      const rotateX = (y - centerY) / 10;
+      const rotateY = (centerX - x) / 10;
+      img.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+    };
+
+    const onLeave = () => {
+      img.style.transform = "";
+    };
+
+    container.addEventListener("mousemove", onMove);
+    container.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      container.removeEventListener("mousemove", onMove);
+      container.removeEventListener("mouseleave", onLeave);
+    };
+  }
+
+  // ---- glitch ----
+  function createGlitchEffect(container: HTMLElement, img: HTMLImageElement) {
+    let glitchInterval: number | null = null;
+    let glitchImg1: HTMLImageElement | null = null;
+    let glitchImg2: HTMLImageElement | null = null;
+
+    const onEnter = () => {
+      glitchImg1 = img.cloneNode(true) as HTMLImageElement;
+      glitchImg2 = img.cloneNode(true) as HTMLImageElement;
+      glitchImg1.className = EFFECT_CLASSES.glitchLayer1;
+      glitchImg2.className = EFFECT_CLASSES.glitchLayer2;
+
+      [glitchImg1, glitchImg2].forEach((g) => {
+        g.style.cssText =
+          "position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;pointer-events:none";
+      });
+
+      container.appendChild(glitchImg1);
+      container.appendChild(glitchImg2);
+
+      glitchInterval = window.setInterval(() => {
+        if (!glitchImg1 || !glitchImg2) return;
+        const rx = Math.random() * 10 - 5;
+        const ry = Math.random() * 10 - 5;
+        glitchImg1.style.transform = `translate(${rx}px,${ry}px)`;
+        glitchImg1.style.filter = "hue-rotate(90deg)";
+        glitchImg1.style.opacity = "0.8";
+        glitchImg1.style.mixBlendMode = "multiply";
+        glitchImg2.style.transform = `translate(${-rx}px,${-ry}px)`;
+        glitchImg2.style.filter = "hue-rotate(180deg)";
+        glitchImg2.style.opacity = "0.6";
+        glitchImg2.style.mixBlendMode = "screen";
+      }, 100);
+    };
+
+    const clearGlitch = () => {
+      if (glitchInterval) {
+        clearInterval(glitchInterval);
+        glitchInterval = null;
+      }
+    };
+
+    const onLeave = () => {
+      clearGlitch();
+      if (glitchImg1?.isConnected) glitchImg1.remove();
+      if (glitchImg2?.isConnected) glitchImg2.remove();
+      glitchImg1 = null;
+      glitchImg2 = null;
+    };
+
+    container.addEventListener("mouseenter", onEnter);
+    container.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      clearGlitch();
+      container.removeEventListener("mouseenter", onEnter);
+      container.removeEventListener("mouseleave", onLeave);
+      if (glitchImg1?.isConnected) glitchImg1.remove();
+      if (glitchImg2?.isConnected) glitchImg2.remove();
+    };
+  }
+
+  // ---- particle ----
+  function createParticleEffect(container: HTMLElement, img: HTMLImageElement) {
+    const onEnter = () => {
+      img.style.filter = "brightness(1.1)";
+      for (let i = 0; i < 20; i++) {
+        const p = document.createElement("div");
+        p.className = EFFECT_CLASSES.particle;
+        const size = Math.random() * 4 + 2;
+        p.style.cssText =
+          `position:absolute;width:${size}px;height:${size}px;background:hsl(${Math.random() * 360},70%,60%);border-radius:50%;left:${Math.random() * 100}%;top:${Math.random() * 100}%;pointer-events:none;animation:particleFloat 2s ease-in-out infinite;animation-delay:${Math.random() * 2}s`;
+        container.appendChild(p);
+      }
+    };
+
+    const onLeave = () => {
+      img.style.filter = "";
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.particle}`)
+        .forEach((el) => el.remove());
+    };
+
+    container.addEventListener("mouseenter", onEnter);
+    container.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      container.removeEventListener("mouseenter", onEnter);
+      container.removeEventListener("mouseleave", onLeave);
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.particle}`)
+        .forEach((el) => el.remove());
+    };
+  }
+
+  // ---- liquid ----
+  function createLiquidEffect(container: HTMLElement, img: HTMLImageElement) {
+    let waveTimeout: number | null = null;
+
+    const onEnter = () => {
+      img.style.transform = "scale(1.1) rotate(1deg)";
+      img.style.filter = "hue-rotate(15deg) saturate(1.3)";
+
+      const wave = document.createElement("div");
+      wave.className = EFFECT_CLASSES.liquidWave;
+      wave.style.cssText =
+        "position:absolute;bottom:0;left:0;width:100%;height:30%;background:linear-gradient(45deg,rgba(0,255,255,0.3),rgba(255,0,255,0.3));transform:translateY(100%);transition:transform 0.8s cubic-bezier(0.68,-0.55,0.265,1.55);pointer-events:none;border-radius:inherit";
+      container.appendChild(wave);
+
+      waveTimeout = window.setTimeout(() => {
+        wave.style.transform = "translateY(0)";
+      }, 100);
+    };
+
+    const onLeave = () => {
+      if (waveTimeout) {
+        clearTimeout(waveTimeout);
+        waveTimeout = null;
+      }
+      img.style.transform = "";
+      img.style.filter = "";
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.liquidWave}`)
+        .forEach((el) => el.remove());
+    };
+
+    container.addEventListener("mouseenter", onEnter);
+    container.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      if (waveTimeout) clearTimeout(waveTimeout);
+      container.removeEventListener("mouseenter", onEnter);
+      container.removeEventListener("mouseleave", onLeave);
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.liquidWave}`)
+        .forEach((el) => el.remove());
+    };
+  }
+
+  // ---- hologram ----
+  function createHologramEffect(container: HTMLElement, img: HTMLImageElement) {
+    const onEnter = () => {
+      img.style.filter = "brightness(1.2) contrast(1.1) hue-rotate(180deg)";
+      img.style.transform = "scale(1.05)";
+
+      const scanLine = document.createElement("div");
+      scanLine.className = EFFECT_CLASSES.hologramScan;
+      scanLine.style.cssText =
+        "position:absolute;top:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,cyan,transparent);animation:hologramScan 2s linear infinite;pointer-events:none";
+      container.appendChild(scanLine);
+    };
+
+    const onLeave = () => {
+      img.style.filter = "";
+      img.style.transform = "";
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.hologramScan}`)
+        .forEach((el) => el.remove());
+    };
+
+    container.addEventListener("mouseenter", onEnter);
+    container.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      container.removeEventListener("mouseenter", onEnter);
+      container.removeEventListener("mouseleave", onLeave);
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.hologramScan}`)
+        .forEach((el) => el.remove());
+    };
+  }
+
+  // ---- neon ----
+  function createNeonEffect(container: HTMLElement, img: HTMLImageElement) {
+    const onEnter = () => {
+      img.style.filter = "brightness(1.3) contrast(1.2) saturate(1.5)";
+      img.style.boxShadow =
+        "0 0 20px rgba(0,255,255,0.8), 0 0 40px rgba(255,0,255,0.6)";
+      container.style.boxShadow =
+        "0 0 10px rgba(0,255,255,0.5), inset 0 0 10px rgba(255,0,255,0.3)";
+      container.style.border = "2px solid rgba(0,255,255,0.8)";
+    };
+
+    const onLeave = () => {
+      img.style.filter = "";
+      img.style.boxShadow = "";
+      container.style.boxShadow = "";
+      container.style.border = "";
+    };
+
+    container.addEventListener("mouseenter", onEnter);
+    container.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      container.removeEventListener("mouseenter", onEnter);
+      container.removeEventListener("mouseleave", onLeave);
+      container.style.boxShadow = "";
+      container.style.border = "";
+      img.style.boxShadow = "";
+      img.style.filter = "";
+    };
+  }
+
+  // ---- vintage ----
+  function createVintageEffect(container: HTMLElement, img: HTMLImageElement) {
+    let overlayTimeout: number | null = null;
+
+    const onEnter = () => {
+      img.style.filter =
+        "sepia(0.8) contrast(1.2) brightness(0.9) saturate(0.8)";
+      img.style.transform = "scale(1.05) rotate(-1deg)";
+
+      const overlay = document.createElement("div");
+      overlay.className = EFFECT_CLASSES.vintageOverlay;
+      overlay.style.cssText =
+        "position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(circle,rgba(255,215,0,0.1) 0%,rgba(139,69,19,0.2) 100%);opacity:0;transition:opacity 0.6s;pointer-events:none;border-radius:inherit";
+      container.appendChild(overlay);
+
+      overlayTimeout = window.setTimeout(() => {
+        overlay.style.opacity = "1";
+      }, 100);
+    };
+
+    const onLeave = () => {
+      if (overlayTimeout) {
+        clearTimeout(overlayTimeout);
+        overlayTimeout = null;
+      }
+      img.style.filter = "";
+      img.style.transform = "";
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.vintageOverlay}`)
+        .forEach((el) => el.remove());
+    };
+
+    container.addEventListener("mouseenter", onEnter);
+    container.addEventListener("mouseleave", onLeave);
+
+    return () => {
+      if (overlayTimeout) clearTimeout(overlayTimeout);
+      container.removeEventListener("mouseenter", onEnter);
+      container.removeEventListener("mouseleave", onLeave);
+      container
+        .querySelectorAll(`.${EFFECT_CLASSES.vintageOverlay}`)
+        .forEach((el) => el.remove());
+    };
+  }
+
+  // ---- dispatch ----
+  const EFFECT_FACTORIES: Record<
+    string,
+    (container: HTMLElement, img: HTMLImageElement) => () => void
+  > = {
+    "zoom-morph": createZoomMorphEffect,
+    "tilt-3d": createTilt3DEffect,
+    glitch: createGlitchEffect,
+    particle: createParticleEffect,
+    liquid: createLiquidEffect,
+    hologram: createHologramEffect,
+    neon: createNeonEffect,
+    vintage: createVintageEffect,
+  };
+
+  function addCustomCSS() {
+    if (document.getElementById("image-hover-effects-css")) return;
+
+    const style = document.createElement("style");
+    style.id = "image-hover-effects-css";
+    style.textContent = `
+      [data-image-hover] {
+        position: relative;
+        overflow: hidden;
+      }
+      [data-image-hover][data-hover-type="tilt-3d"] {
+        perspective: 1000px;
+        transform-style: preserve-3d;
+      }
+      [data-image-hover] img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      [data-hover-type="zoom-morph"] img,
+      [data-hover-type="liquid"] img,
+      [data-hover-type="hologram"] img,
+      [data-hover-type="neon"] img,
+      [data-hover-type="vintage"] img {
+        transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+      [data-hover-type="glitch"] img,
+      [data-hover-type="particle"] img {
+        transition: filter 0.5s;
+      }
+      [data-hover-type="tilt-3d"] img {
+        transition: transform 0.3s ease-out;
+        transform-style: preserve-3d;
+      }
+      @keyframes particleFloat {
+        0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 1; }
+        50% { transform: translateY(-20px) rotate(180deg); opacity: 0.7; }
+      }
+      @keyframes hologramScan {
+        0% { top: 0%; }
+        100% { top: 100%; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  // ---- lifecycle ----
+  function init(container: HTMLElement) {
+    if (processedContainers.has(container)) return;
+
+    const type = container.dataset.hoverType;
+    if (!type) return;
+
+    const factory = EFFECT_FACTORIES[type];
+    if (!factory) return;
+
+    const img = container.querySelector<HTMLImageElement>("img");
+    if (!img) return;
+
+    addCustomCSS();
+    const cleanup = factory(container, img);
+    processedContainers.set(container, cleanup);
+  }
+
+  function destroy(container: HTMLElement) {
+    const cleanup = processedContainers.get(container);
+    if (cleanup) {
+      cleanup();
+      processedContainers.delete(container);
+    }
+  }
+
+  function initSafe(container: HTMLElement) {
+    destroy(container);
+    init(container);
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-image-hover]").forEach(initSafe);
+
+  document.addEventListener("astro:before-swap", () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-image-hover]")
+      .forEach(destroy);
+  });
+
+  document.addEventListener("astro:after-swap", () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-image-hover]")
+      .forEach(initSafe);
+  });
+</script>

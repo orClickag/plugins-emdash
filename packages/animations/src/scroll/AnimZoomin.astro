@@ -1,0 +1,39 @@
+---
+interface Props {
+  as?: "div" | "span";
+  class?: string;
+}
+
+const { as: Tag = "div", class: className } = Astro.props;
+---
+
+<Tag class:list={["anim-zoomin-wrap", className]} data-anim-zoomin-root style="overflow: hidden;">
+  <div class="anim-zoomin"><slot /></div>
+</Tag>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  function initAnimZoomin(wrap: HTMLElement) {
+    if (wrap.dataset.animZoominInitialized === "true") return;
+
+    const el = wrap.querySelector<HTMLElement>(":scope > .anim-zoomin");
+    if (!el) return;
+
+    wrap.dataset.animZoominInitialized = "true";
+
+    gsap
+      .timeline({ scrollTrigger: { trigger: wrap, start: "top 100%" } })
+      .from(el, { duration: 2, autoAlpha: 0, scale: 1.2, ease: "power2.out", clearProps: "all" });
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-anim-zoomin-root]").forEach(initAnimZoomin);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

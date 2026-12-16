@@ -1,0 +1,224 @@
+---
+type BreakpointOptions = {
+  slidesPerView?: number | "auto";
+  spaceBetween?: number;
+};
+
+type Props = {
+  class?: string;
+  className?: string;
+  slidesPerView?: number | "auto";
+  spaceBetween?: number;
+  loop?: boolean;
+  autoplay?: boolean | {
+    delay: number;
+    disableOnInteraction?: boolean;
+    reverseDirection?: boolean;
+  };
+  centeredSlides?: boolean;
+  slidesPerGroup?: number;
+  navigation?: boolean | Record<string, unknown>;
+  pagination?: boolean | Record<string, unknown>;
+  freeMode?: boolean | Record<string, unknown>;
+  mousewheel?: boolean | Record<string, unknown>;
+  effect?: "slide" | "fade" | "cube" | "coverflow" | "flip" | "creative" | "cards";
+  breakpoints?: Record<number, BreakpointOptions>;
+  speed?: number;
+  preventInteractionOnTransition?: boolean;
+  startAtHalfSlide?: boolean;
+  scrollDriven?: boolean | { scrub?: number };
+  grabCursor?: boolean;
+  watchSlidesProgress?: boolean;
+};
+
+const {
+  class: classProp,
+  className,
+  slidesPerView,
+  spaceBetween = 30,
+  loop = true,
+  autoplay = false,
+  centeredSlides = false,
+  slidesPerGroup = 1,
+  navigation = false,
+  pagination = false,
+  freeMode = false,
+  mousewheel = false,
+  effect = "slide",
+  breakpoints,
+  speed = 600,
+  preventInteractionOnTransition = false,
+  startAtHalfSlide = false,
+  scrollDriven = false,
+  grabCursor = true,
+  watchSlidesProgress = false,
+} = Astro.props as Props;
+
+const minimumBreakpoint = breakpoints
+  ? Math.min(...Object.keys(breakpoints).map(Number))
+  : undefined;
+
+const defaultSlidesPerView = slidesPerView
+  ?? (minimumBreakpoint !== undefined ? breakpoints?.[minimumBreakpoint]?.slidesPerView : undefined)
+  ?? 1;
+
+const config = {
+  slidesPerView: defaultSlidesPerView,
+  spaceBetween,
+  loop,
+  autoplay: autoplay === true
+    ? { delay: 3000, disableOnInteraction: false }
+    : autoplay,
+  centeredSlides,
+  slidesPerGroup,
+  navigation,
+  pagination,
+  freeMode,
+  mousewheel,
+  effect,
+  breakpoints,
+  speed,
+  preventInteractionOnTransition,
+  startAtHalfSlide,
+  scrollDriven,
+  grabCursor,
+  watchSlidesProgress,
+};
+---
+
+<div
+  class:list={["swiper", classProp ?? className]}
+  data-swiper-dynamic
+  data-swiper-config={JSON.stringify(config)}
+>
+  <div class="swiper-wrapper">
+    <slot />
+  </div>
+
+  {pagination && <div class="swiper-pagination"></div>}
+
+  {navigation && (
+    <>
+      <button type="button" class="swiper-button-prev" aria-label="Slide anterior"></button>
+      <button type="button" class="swiper-button-next" aria-label="Próximo slide"></button>
+    </>
+  )}
+</div>
+
+<script>
+  import Swiper from "swiper";
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+  import {
+    A11y,
+    Autoplay,
+    EffectFade,
+    FreeMode,
+    Mousewheel,
+    Navigation,
+    Pagination,
+  } from "swiper/modules";
+  import "swiper/css";
+  import "swiper/css/effect-fade";
+  import "swiper/css/free-mode";
+  import "swiper/css/navigation";
+  import "swiper/css/pagination";
+
+  type SwiperElement = HTMLElement & { swiper?: Swiper };
+
+  const initSwiperDynamic = () => {
+    document.querySelectorAll<SwiperElement>("[data-swiper-dynamic]").forEach((element) => {
+      if (element.swiper) return;
+
+      const wrapper = element.querySelector<HTMLElement>(":scope > .swiper-wrapper");
+      if (!wrapper) return;
+
+      Array.from(wrapper.children).forEach((child) => child.classList.add("swiper-slide"));
+
+      const config = JSON.parse(element.dataset.swiperConfig ?? "{}") as Record<string, any>;
+      const modules = [A11y];
+      const scrollDriven = config.scrollDriven as boolean | { scrub?: number };
+      delete config.scrollDriven;
+
+      if (config.startAtHalfSlide) {
+        const activeBreakpoint = Object.entries(config.breakpoints ?? {})
+          .map(([width, options]) => [Number(width), options] as const)
+          .filter(([width]) => width <= window.innerWidth)
+          .sort(([widthA], [widthB]) => widthB - widthA)[0]?.[1] as
+            | { slidesPerView?: number | "auto" }
+            | undefined;
+        const activeSlidesPerView = activeBreakpoint?.slidesPerView ?? config.slidesPerView;
+
+        if (typeof activeSlidesPerView === "number" && activeSlidesPerView > 0) {
+          const visibleGaps = Math.max(0, activeSlidesPerView - 1);
+          const slideWidth = (
+            element.clientWidth - visibleGaps * Number(config.spaceBetween ?? 0)
+          ) / activeSlidesPerView;
+          config.slidesOffsetBefore = -(slideWidth / 2);
+        }
+
+        delete config.startAtHalfSlide;
+      }
+
+      if (config.autoplay) modules.push(Autoplay);
+      if (config.navigation) {
+        modules.push(Navigation);
+        config.navigation = typeof config.navigation === "object"
+          ? config.navigation
+          : {
+              prevEl: element.querySelector(":scope > .swiper-button-prev"),
+              nextEl: element.querySelector(":scope > .swiper-button-next"),
+            };
+      }
+      if (config.pagination) {
+        modules.push(Pagination);
+        config.pagination = typeof config.pagination === "object"
+          ? config.pagination
+          : {
+              el: element.querySelector(":scope > .swiper-pagination"),
+              clickable: true,
+            };
+      }
+      if (config.freeMode) modules.push(FreeMode);
+      if (config.mousewheel) modules.push(Mousewheel);
+      if (config.effect === "fade") modules.push(EffectFade);
+
+      const swiper = new Swiper(element, {
+        ...config,
+        modules,
+        a11y: { enabled: true },
+        on: {
+          init(instance) {
+            element.dispatchEvent(new CustomEvent("swiper-dynamic:init", { detail: instance }));
+          },
+          slideChange(instance) {
+            element.dispatchEvent(new CustomEvent("swiper-dynamic:slide-change", { detail: instance }));
+          },
+        },
+      });
+
+      if (scrollDriven) {
+        gsap.registerPlugin(ScrollTrigger);
+        const progress = { value: 0 };
+
+        gsap.to(progress, {
+          value: 1,
+          ease: "none",
+          onUpdate: () => swiper.setProgress(progress.value, 0),
+          scrollTrigger: {
+            trigger: element,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: typeof scrollDriven === "object" ? (scrollDriven.scrub ?? 0.8) : 0.8,
+            invalidateOnRefresh: true,
+          },
+        });
+      }
+
+      element.swiper = swiper;
+    });
+  };
+
+  initSwiperDynamic();
+  document.addEventListener("astro:page-load", initSwiperDynamic);
+</script>

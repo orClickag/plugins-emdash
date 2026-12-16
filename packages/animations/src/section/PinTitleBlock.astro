@@ -1,0 +1,99 @@
+---
+interface Props {
+  class?: string;
+  as?: "div" | "section";
+  start?: string;
+  end?: string;
+  endAt?: string;
+  minWidth?: string;
+  pinSpacing?: boolean;
+}
+
+const {
+  class: className,
+  as: Tag = "section",
+  start = "top 50%",
+  end = "bottom 10%",
+  endAt,
+  minWidth = "(min-width: 992px)",
+  pinSpacing = true,
+} = Astro.props;
+---
+
+<!--
+  Uso:
+  <PinTitleBlock>
+    <div data-pin-target>...title block...</div>
+    <div>...rest of section...</div>
+  </PinTitleBlock>
+
+  O elemento com [data-pin-target] será pinado.
+  Se precisar que a seção como um todo seja o endTrigger, use o próprio container.
+-->
+<Tag
+  class:list={["pin-title-block-section", className]}
+  data-pin-title-block-root
+  data-pin-start={start}
+  data-pin-end={end}
+  data-pin-end-at={endAt}
+  data-pin-min-width={minWidth}
+  data-pin-spacing={pinSpacing ? "true" : "false"}
+>
+  <slot />
+</Tag>
+
+<script>
+  async function initPinTitleBlock(section: HTMLElement) {
+    if (section.dataset.pinTitleBlockInitialized === "true") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const pinTarget = section.querySelector<HTMLElement>("[data-pin-target]");
+    if (!pinTarget) return;
+
+    const minWidth = section.dataset.pinMinWidth ?? "(min-width: 992px)";
+    if (!window.matchMedia(minWidth).matches) return;
+
+    section.dataset.pinTitleBlockInitialized = "true";
+
+    const { gsap } = await import("gsap");
+    const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+    gsap.registerPlugin(ScrollTrigger);
+
+    const ctx = (gsap as any).context(() => {
+      (gsap as any).matchMedia().add(minWidth, () => {
+        gsap.set(pinTarget, { willChange: "transform" });
+
+        const pinSpacing = section.dataset.pinSpacing === "true";
+        const start = section.dataset.pinStart ?? "top 50%";
+        const end = section.dataset.pinEnd ?? "bottom 10%";
+        const endAt = section.dataset.pinEndAt;
+
+        ScrollTrigger.create({
+          trigger: pinTarget,
+          start,
+          endTrigger: endAt ? (section.querySelector<HTMLElement>(endAt) ?? section) : section,
+          end,
+          pin: pinTarget,
+          pinSpacing,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        });
+      });
+    });
+
+    // store for cleanup
+    (section as any).__pinCtx = ctx;
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-pin-title-block-root]").forEach(initPinTitleBlock);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+  document.addEventListener("astro:before-swap", () => {
+    document.querySelectorAll<HTMLElement>("[data-pin-title-block-root]").forEach((el) => {
+      (el as any).__pinCtx?.revert?.();
+    });
+  });
+</script>

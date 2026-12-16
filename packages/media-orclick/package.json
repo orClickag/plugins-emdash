@@ -50,7 +50,8 @@
     "src/processing",
     "src/storage",
     "src/types.ts",
-    "emdash-plugin.jsonc"
+    "emdash-plugin.jsonc",
+    "!**/__tests__/**"
   ],
   "peerDependencies": {
     "astro": ">=6.0.0",

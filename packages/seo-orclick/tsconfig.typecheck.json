@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "components/**/*.ts",
+    "components/**/*.d.ts",
+    "src/*.ts",
+    "src/admin/**/*.ts",
+    "src/admin/**/*.tsx",
+    "src/analysis/**/*.ts",
+    "src/core/**/*.ts",
+    "src/metadata/**/*.ts",
+    "src/schema/emdash/**/*.ts",
+    "src/schema/jsonld.ts",
+    "src/schema/types.ts",
+    "src/schema/validation.ts",
+    "src/__tests__/**/*.ts"
+  ]
+}

@@ -1,0 +1,177 @@
+---
+type TagName = "div" | "section" | "aside" | "main";
+
+interface Props {
+  id?: string;
+  class?: string;
+  as?: TagName;
+  minWidth?: string;
+  targetSelector?: string;
+  endTriggerSelector?: string;
+  start?: string;
+  end?: string;
+  pinSpacing?: boolean;
+  legacySelectors?: boolean;
+}
+
+const {
+  id,
+  class: className,
+  as: Tag = "div",
+  minWidth = "(min-width: 1199px)",
+  targetSelector = "[data-panel-pin-target]",
+  endTriggerSelector = "[data-panel-pin-end]",
+  start = "top 5%",
+  end = "bottom 90%",
+  pinSpacing = false,
+  legacySelectors = true,
+} = Astro.props;
+---
+
+<Tag
+  id={id}
+  class={className}
+  data-panel-pin-root
+  data-panel-pin-min-width={minWidth}
+  data-panel-pin-target-selector={targetSelector}
+  data-panel-pin-end-trigger-selector={endTriggerSelector}
+  data-panel-pin-start={start}
+  data-panel-pin-end={end}
+  data-panel-pin-spacing={pinSpacing ? "true" : "false"}
+  data-panel-pin-legacy={legacySelectors ? "true" : "false"}
+>
+  <slot />
+</Tag>
+
+<script>
+  import { gsap } from "gsap";
+  import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  type PanelPinRoot = HTMLElement & { __panelPinCleanup?: () => void };
+
+  interface PinConfig {
+    panelSelector: string;
+    endTriggerSelector: string;
+    start: string;
+    end: string;
+  }
+
+  const LEGACY_CONFIGS: PinConfig[] = [
+    {
+      panelSelector: ".at-panel-pin",
+      endTriggerSelector: ".at-panel-pin-area",
+      start: "top 5%",
+      end: "bottom 90%",
+    },
+    {
+      panelSelector: ".mg-portfolio-pin",
+      endTriggerSelector: ".mg-portfolio-area",
+      start: "top 5%",
+      end: "bottom 90%",
+    },
+    {
+      panelSelector: ".at-header-pin",
+      endTriggerSelector: ".home-2-section-13",
+      start: "30% top",
+      end: "bottom bottom",
+    },
+  ];
+
+  function getScopedElement(root: HTMLElement, selector: string): HTMLElement | null {
+    return root.querySelector<HTMLElement>(selector) ?? document.querySelector<HTMLElement>(selector);
+  }
+
+  function getScopedElements(root: HTMLElement, selector: string): HTMLElement[] {
+    const elements = Array.from(root.querySelectorAll<HTMLElement>(selector));
+    if (root.matches(selector)) {
+      elements.unshift(root);
+    }
+    return elements;
+  }
+
+  function buildConfigs(root: HTMLElement): PinConfig[] {
+    const configs: PinConfig[] = [];
+    const panelSelector = root.dataset.panelPinTargetSelector;
+    const endTriggerSelector = root.dataset.panelPinEndTriggerSelector;
+
+    if (panelSelector && endTriggerSelector) {
+      configs.push({
+        panelSelector,
+        endTriggerSelector,
+        start: root.dataset.panelPinStart ?? "top 5%",
+        end: root.dataset.panelPinEnd ?? "bottom 90%",
+      });
+    }
+
+    if (root.dataset.panelPinLegacy === "true") {
+      configs.push(...LEGACY_CONFIGS);
+    }
+
+    return configs;
+  }
+
+  function initPanelPinRoot(root: PanelPinRoot) {
+    if (root.dataset.panelPinInitialized === "true") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const minWidth = root.dataset.panelPinMinWidth ?? "(min-width: 1199px)";
+    const configs = buildConfigs(root);
+    if (!configs.length) return;
+
+    root.dataset.panelPinInitialized = "true";
+
+    const media = gsap.matchMedia();
+    media.add(minWidth, () => {
+      const triggers: ScrollTrigger[] = [];
+      const pinSpacing = root.dataset.panelPinSpacing === "true";
+
+      configs.forEach((config) => {
+        const endTrigger = getScopedElement(root, config.endTriggerSelector);
+        if (!endTrigger) return;
+
+        getScopedElements(root, config.panelSelector).forEach((panel) => {
+          triggers.push(
+            ScrollTrigger.create({
+              trigger: panel,
+              pin: panel,
+              scrub: 1,
+              start: config.start,
+              end: config.end,
+              endTrigger,
+              pinSpacing,
+              invalidateOnRefresh: true,
+            }),
+          );
+        });
+      });
+
+      return () => {
+        triggers.forEach((trigger) => trigger.kill());
+      };
+    });
+
+    root.__panelPinCleanup = () => {
+      media.revert();
+      delete root.dataset.panelPinInitialized;
+      delete root.__panelPinCleanup;
+    };
+  }
+
+  function initPanelPins() {
+    document
+      .querySelectorAll<PanelPinRoot>("[data-panel-pin-root]")
+      .forEach(initPanelPinRoot);
+  }
+
+  function cleanupPanelPins() {
+    document
+      .querySelectorAll<PanelPinRoot>("[data-panel-pin-root]")
+      .forEach((root) => root.__panelPinCleanup?.());
+  }
+
+  initPanelPins();
+  document.addEventListener("astro:page-load", initPanelPins);
+  document.addEventListener("astro:before-swap", cleanupPanelPins);
+</script>
