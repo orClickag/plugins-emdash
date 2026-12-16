@@ -16,8 +16,10 @@
     "./blur/BlurSection.astro": "./src/blur/BlurSection.astro",
     "./text/RevealText.astro": "./src/text/RevealText.astro",
     "./text/TextReveal.astro": "./src/text/TextReveal.astro",
-    "./classes/rise.css": "./src/classes/rise.css",
-    "./classes/Animate.astro": "./src/classes/Animate.astro",
+    "./entrance/rise.css": "./src/entrance/rise.css",
+    "./entrance/Animate.astro": "./src/entrance/Animate.astro",
+    "./classes/rise.css": "./src/entrance/rise.css",
+    "./classes/Animate.astro": "./src/entrance/Animate.astro",
     "./blur/blur.css": "./src/blur/blur.css"
   },
   "files": ["src", "README.md"],

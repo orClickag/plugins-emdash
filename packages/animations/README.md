@@ -26,7 +26,7 @@ O runtime integra Lenis ao ScrollTrigger e recalcula as posições após o carre
 
 ```astro
 ---
-import Animate from "animations-orclick/classes/Animate.astro";
+import Animate from "animations-orclick/entrance/Animate.astro";
 ---
 
 <Animate as="h1">Título</Animate>
@@ -44,7 +44,7 @@ Importe o CSS uma vez no layout ou na página Astro:
 
 ```astro
 ---
-import "animations-orclick/classes/rise.css";
+import "animations-orclick/entrance/rise.css";
 ---
 ```
 
