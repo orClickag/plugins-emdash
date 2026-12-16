@@ -1,0 +1,14 @@
+@media (prefers-reduced-motion: no-preference) {
+  .anim-rise {
+    animation: orclick-anim-rise 900ms var(--anim-ease, cubic-bezier(0.2, 0, 0, 1)) both;
+    animation-delay: var(--anim-delay, 0ms);
+  }
+
+  @keyframes orclick-anim-rise {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+      filter: blur(6px);
+    }
+  }
+}

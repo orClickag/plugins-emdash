@@ -1,0 +1,80 @@
+---
+interface Props {
+  as?: "div" | "section" | "span" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "a" | "button";
+  variant?: "rise" | "fade" | "slide-left" | "slide-right" | "zoom";
+  /** Duração em milissegundos. */
+  duration?: number;
+  /** Atraso em milissegundos. */
+  delay?: number;
+  /** Deslocamento inicial em pixels. */
+  distance?: number;
+  /** Desfoque inicial em pixels, usado na variação rise. */
+  blur?: number;
+  /** Escala inicial da variação zoom. */
+  initialScale?: number;
+  easing?: string;
+  class?: string;
+  style?: string;
+  [key: string]: unknown;
+}
+
+const {
+  as: Tag = "div",
+  variant = "rise",
+  duration = 900,
+  delay = 0,
+  distance = 14,
+  blur = 6,
+  initialScale = 0.96,
+  easing = "cubic-bezier(0.2, 0, 0, 1)",
+  class: className,
+  style,
+  ...attrs
+} = Astro.props;
+---
+
+<Tag
+  {...attrs}
+  class:list={["orclick-animate", className]}
+  data-animation={variant}
+  style={`${style ?? ""};--orclick-duration:${duration}ms;--orclick-delay:${delay}ms;--orclick-distance:${distance}px;--orclick-blur:${blur}px;--orclick-scale:${initialScale};--orclick-easing:${easing}`}
+><slot /></Tag>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .orclick-animate {
+      animation: orclick-enter var(--orclick-duration) var(--orclick-easing) both;
+      animation-delay: var(--orclick-delay);
+      --orclick-from-x: 0px;
+      --orclick-from-y: 0px;
+      --orclick-from-blur: 0px;
+      --orclick-from-scale: 1;
+    }
+
+    .orclick-animate[data-animation="rise"] {
+      --orclick-from-y: var(--orclick-distance);
+      --orclick-from-blur: var(--orclick-blur);
+    }
+
+    .orclick-animate[data-animation="slide-left"] {
+      --orclick-from-x: calc(-1 * var(--orclick-distance));
+    }
+
+    .orclick-animate[data-animation="slide-right"] {
+      --orclick-from-x: var(--orclick-distance);
+    }
+
+    .orclick-animate[data-animation="zoom"] {
+      --orclick-from-scale: var(--orclick-scale);
+    }
+
+    @keyframes orclick-enter {
+      from {
+        opacity: 0;
+        translate: var(--orclick-from-x) var(--orclick-from-y);
+        scale: var(--orclick-from-scale);
+        filter: blur(var(--orclick-from-blur));
+      }
+    }
+  }
+</style>
