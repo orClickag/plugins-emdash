@@ -1,0 +1,50 @@
+---
+/**
+ * Copyright (c) 2026-present Orcink Agencia, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+export interface Props {
+  siteId?: string;
+  url?: string;
+}
+
+const { siteId, url } = Astro.props;
+const scriptUrl =
+  siteId && url
+    ? `${url.replace(/\/+$/, "")}/script.js?siteId=${encodeURIComponent(siteId)}`
+    : undefined;
+---
+
+{scriptUrl && <script is:inline src={scriptUrl} defer></script>}
+{scriptUrl && <script is:inline>
+  function getOrCreateUserId() {
+    let userId = localStorage.getItem("un:user_id");
+
+    if (!userId) {
+      userId = "or_" + crypto.randomUUID();
+
+      localStorage.setItem("un:user_id", userId);
+    }
+
+    return userId;
+  }
+
+  function identifyRybbit() {
+    const userId = getOrCreateUserId();
+
+    if (window.rybbit && typeof window.rybbit.identify === "function") {
+      window.rybbit.identify(userId);
+
+      // disponibiliza para formulários/webhooks
+      window.orclickUserId = userId;
+
+      return;
+    }
+
+    setTimeout(identifyRybbit, 100);
+  }
+
+  window.addEventListener("load", identifyRybbit);
+</script>}

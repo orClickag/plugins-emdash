@@ -1,0 +1,103 @@
+{
+  "name": "seo-orclick",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Bilingual SEO audit, metadata, and Schema.org structured data plugin for EmDash.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orClickag/plugins-emdash.git",
+    "directory": "packages/seo-orclick"
+  },
+  "scripts": {
+    "test": "vitest run src/__tests__/analyzer.test.ts src/__tests__/migration.test.ts src/__tests__/social.test.ts src/__tests__/contacts.test.ts src/schema/__tests__",
+    "test:runtime": "vitest run --config vitest.runtime.config.ts src/__tests__/runtime.test.ts",
+    "validate": "emdash-plugin validate",
+    "build": "emdash-plugin build && tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./sandbox": {
+      "types": "./dist/plugin.d.mts",
+      "default": "./dist/plugin.mjs"
+    },
+    "./admin": "./src/admin/react.tsx",
+    "./native": {
+      "types": "./dist/native.d.mts",
+      "default": "./dist/native.mjs"
+    },
+    "./native-plugin": {
+      "types": "./dist/native-plugin.d.mts",
+      "default": "./dist/native-plugin.mjs"
+    },
+    "./meta": "./src/meta/index.ts",
+    "./meta/Seo.astro": "./src/meta/Seo.astro",
+    "./meta/Meta.astro": "./src/meta/Meta.astro",
+    "./meta/Facebook.astro": "./src/meta/Facebook.astro",
+    "./meta/Twitter.astro": "./src/meta/Twitter.astro",
+    "./tags": "./src/tags/index.ts",
+    "./tags/GoogleTagManager.astro": "./src/tags/GoogleTagManager.astro",
+    "./tags/rybbit.astro": "./src/tags/rybbit.astro",
+    "./schema": {
+      "types": "./dist/schema.d.mts",
+      "default": "./dist/schema.mjs"
+    },
+    "./schema/Schema.astro": "./src/schema/Schema.astro"
+  },
+  "files": [
+    "dist",
+    "src/admin",
+    "src/core",
+    "src/meta",
+    "src/tags",
+    "src/schema",
+    "scripts",
+    "emdash-plugin.jsonc",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@emdash-cms/blocks": "^1.8.0",
+    "astro": ">=6.0.0",
+    "emdash": ">=1.8.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@emdash-cms/blocks": {
+      "optional": true
+    },
+    "astro": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@emdash-cms/blocks": "^1.8.0",
+    "@emdash-cms/plugin-cli": "0.13.9",
+    "@emdash-cms/plugin-test": "^0.2.16",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
+    "astro": "^7.3.2",
+    "emdash": "^1.8.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "tsdown": "^0.20.3",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "schema-dts": "^2.1.0",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,307 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { ImageDerivativeName } from "../types.ts";
+import {
+	MEDIA_BREAKPOINTS,
+	MEDIA_BREAKPOINT_ORDER,
+	buildImageCandidates,
+	getCachedMediaManifest,
+	normalizeMediaInput,
+	resolveSizesAttribute,
+	type MediaBreakpoint,
+	type MediaInput,
+	type NormalizedMedia,
+	type PortableTextMediaNode,
+	type ResponsiveSizes,
+} from "./media.ts";
+
+export type ImageSourceOverride =
+	| MediaInput
+	| {
+			image: MediaInput;
+			sizes?: string | ResponsiveSizes;
+			variant?: ImageDerivativeName;
+	  };
+
+export interface Props extends Omit<HTMLAttributes<"img">, "src" | "width" | "height" | "sizes"> {
+	image?: MediaInput | PortableTextMediaNode | null;
+	node?: PortableTextMediaNode | null;
+	src?: string | null;
+	darkVariant?: MediaInput | null;
+	alt?: string;
+	width?: number;
+	height?: number;
+	sizes?: string | ResponsiveSizes;
+	variant?: ImageDerivativeName;
+	sources?: Partial<Record<MediaBreakpoint, ImageSourceOverride>>;
+	priority?: boolean;
+	placeholder?: boolean;
+	focalPoint?: boolean;
+	pictureClass?: string;
+}
+
+const {
+	image,
+	node,
+	src: srcProp,
+	darkVariant,
+	alt,
+	width,
+	height,
+	sizes,
+	variant,
+	sources,
+	priority = false,
+	placeholder = true,
+	focalPoint = true,
+	pictureClass,
+	class: className,
+	style: callerStyle,
+	id,
+	loading,
+	decoding,
+	fetchpriority,
+	...attrs
+} = Astro.props;
+
+const storage = Astro.locals.emdash?.storage;
+const getPublicMediaUrl = Astro.locals.emdash?.getPublicMediaUrl;
+
+const normalized = normalizeMediaInput(image ?? node, srcProp);
+const darkNormalized = normalized
+	? normalizeMediaInput(darkVariant ?? normalized.darkVariant)
+	: null;
+const finalAlt = alt ?? normalized?.alt ?? "";
+
+interface ResolvedImg {
+	src: string;
+	srcset?: string;
+	sizes?: string;
+	width?: number;
+	height?: number;
+	style?: string | Record<string, string | number>;
+	hasPlaceholder: boolean;
+}
+
+function buildStyle(
+	objectPosition: string | undefined,
+	dominantColor: string | undefined,
+): { style: string | Record<string, string | number> | undefined; hasPlaceholder: boolean } {
+	const declarations: string[] = [];
+	let hasPlaceholder = false;
+	if (placeholder && dominantColor) {
+		declarations.push(`background-color: ${dominantColor}`);
+		hasPlaceholder = true;
+	}
+	if (focalPoint && objectPosition) {
+		declarations.push(`object-position: ${objectPosition}`);
+	}
+	const base = declarations.join("; ");
+	if (!callerStyle) {
+		return { style: base || undefined, hasPlaceholder };
+	}
+	if (typeof callerStyle === "string") {
+		const combined = [base, callerStyle].filter(Boolean).join("; ");
+		return { style: combined || undefined, hasPlaceholder };
+	}
+	const merged: Record<string, string | number> = {
+		...(hasPlaceholder && dominantColor ? { backgroundColor: dominantColor } : {}),
+		...(focalPoint && objectPosition ? { objectPosition } : {}),
+		...(callerStyle as Record<string, string | number>),
+	};
+	return { style: merged, hasPlaceholder };
+}
+
+async function resolveImg(media: NormalizedMedia): Promise<ResolvedImg | null> {
+	const manifest = await getCachedMediaManifest(storage, media.id);
+	const candidates = buildImageCandidates({
+		media,
+		manifest,
+		variant,
+		width,
+		height,
+		getPublicMediaUrl,
+	});
+	if (!candidates.src) return null;
+
+	const naturalWidth = manifest?.width ?? media.width;
+	const resolvedSizes = candidates.srcset
+		? resolveSizesAttribute(sizes, width, naturalWidth ?? undefined)
+		: undefined;
+	const { style, hasPlaceholder } = buildStyle(
+		candidates.objectPosition,
+		media.dominantColor,
+	);
+
+	return {
+		src: candidates.src,
+		srcset: candidates.srcset,
+		sizes: resolvedSizes,
+		width: candidates.width,
+		height: candidates.height,
+		style,
+		hasPlaceholder,
+	};
+}
+
+interface ResolvedPictureSource {
+	media: string;
+	srcset: string;
+	sizes?: string;
+}
+
+async function resolvePictureSources(
+	map: Partial<Record<MediaBreakpoint, ImageSourceOverride>> | undefined,
+): Promise<ResolvedPictureSource[]> {
+	if (!map) return [];
+	const resolved: ResolvedPictureSource[] = [];
+	for (const bp of MEDIA_BREAKPOINT_ORDER) {
+		const entry = map[bp];
+		if (!entry) continue;
+		const isObject = typeof entry === "object" && entry !== null && "image" in entry;
+		const sourceInput = isObject ? entry.image : entry;
+		const sourceSizes = isObject ? entry.sizes : sizes;
+		const sourceVariant = isObject ? entry.variant : variant;
+		const media = normalizeMediaInput(sourceInput);
+		if (!media) continue;
+		const manifest = await getCachedMediaManifest(storage, media.id);
+		const candidates = buildImageCandidates({
+			media,
+			manifest,
+			variant: sourceVariant,
+			getPublicMediaUrl,
+		});
+		const srcset = candidates.srcset || candidates.src;
+		if (!srcset) continue;
+		const naturalWidth = manifest?.width ?? media.width;
+		resolved.push({
+			media: `(min-width: ${MEDIA_BREAKPOINTS[bp]}px)`,
+			srcset,
+			sizes: candidates.srcset
+				? resolveSizesAttribute(sourceSizes, undefined, naturalWidth ?? undefined)
+				: undefined,
+		});
+	}
+	return resolved;
+}
+
+const [resolvedLight, resolvedDark, pictureSources] = await Promise.all([
+	normalized ? resolveImg(normalized) : Promise.resolve(null),
+	darkNormalized ? resolveImg(darkNormalized) : Promise.resolve(null),
+	resolvePictureSources(sources),
+]);
+
+const lightClass = resolvedDark ? "casa-media-img--light" : undefined;
+const darkId = id ? `${id}--dark` : undefined;
+const loadingAttr = loading ?? (priority ? "eager" : "lazy");
+const decodingAttr = decoding ?? "async";
+const fetchpriorityAttr = fetchpriority ?? (priority ? "high" : undefined);
+---
+
+{
+	resolvedLight &&
+		(pictureSources.length > 0 ? (
+			<picture class:list={[lightClass, pictureClass]}>
+				{pictureSources.map((source) => (
+					<source media={source.media} srcset={source.srcset} sizes={source.sizes} />
+				))}
+				<img
+					id={id}
+					src={resolvedLight.src}
+					srcset={resolvedLight.srcset}
+					sizes={resolvedLight.sizes}
+					width={resolvedLight.width}
+					height={resolvedLight.height}
+					alt={finalAlt}
+					loading={loadingAttr}
+					decoding={decodingAttr}
+					fetchpriority={fetchpriorityAttr}
+					style={resolvedLight.style}
+					data-casa-media-placeholder={resolvedLight.hasPlaceholder ? "" : undefined}
+					class:list={["casa-media-img", lightClass, className]}
+					{...attrs}
+				/>
+			</picture>
+		) : (
+			<img
+				id={id}
+				src={resolvedLight.src}
+				srcset={resolvedLight.srcset}
+				sizes={resolvedLight.sizes}
+				width={resolvedLight.width}
+				height={resolvedLight.height}
+				alt={finalAlt}
+				loading={loadingAttr}
+				decoding={decodingAttr}
+				fetchpriority={fetchpriorityAttr}
+				style={resolvedLight.style}
+				data-casa-media-placeholder={resolvedLight.hasPlaceholder ? "" : undefined}
+				class:list={["casa-media-img", lightClass, className]}
+				{...attrs}
+			/>
+		))
+}
+{
+	resolvedDark && (
+		<img
+			id={darkId}
+			src={resolvedDark.src}
+			srcset={resolvedDark.srcset}
+			sizes={resolvedDark.sizes}
+			width={resolvedDark.width}
+			height={resolvedDark.height}
+			alt={finalAlt}
+			loading={loadingAttr}
+			decoding={decodingAttr}
+			fetchpriority={fetchpriorityAttr}
+			style={resolvedDark.style}
+			data-casa-media-placeholder={resolvedDark.hasPlaceholder ? "" : undefined}
+			class:list={["casa-media-img", "casa-media-img--dark", className]}
+			{...attrs}
+		/>
+	)
+}
+
+<script>
+	function clearCasaPlaceholders() {
+		const images = document.querySelectorAll<HTMLImageElement>("img[data-casa-media-placeholder]");
+		for (const img of images) {
+			const clear = () => {
+				img.style.removeProperty("background-color");
+				img.removeAttribute("data-casa-media-placeholder");
+			};
+			if (img.complete && img.naturalWidth > 0) {
+				clear();
+			} else {
+				img.addEventListener("load", clear, { once: true });
+				img.addEventListener("error", clear, { once: true });
+			}
+		}
+	}
+
+	clearCasaPlaceholders();
+	document.addEventListener("astro:page-load", clearCasaPlaceholders);
+</script>
+
+<style is:global>
+	:where(.casa-media-img) {
+		max-width: 100%;
+		height: auto;
+	}
+	:where(:root.dark) .casa-media-img--light {
+		display: none;
+	}
+	:where(:root.light) .casa-media-img--dark {
+		display: none;
+	}
+	@media (prefers-color-scheme: dark) {
+		:where(:root:not(.light)) .casa-media-img--light {
+			display: none;
+		}
+	}
+	@media (prefers-color-scheme: light) {
+		:where(:root:not(.dark)) .casa-media-img--dark {
+			display: none;
+		}
+	}
+</style>

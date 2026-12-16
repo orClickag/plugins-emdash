@@ -1,0 +1,78 @@
+---
+/**
+ * Copyright (c) 2026-present Orcink Agencia, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+import Facebook, { type Props as FacebookProps } from "./Facebook.astro";
+import Meta, { type Props as MetaProps } from "./Meta.astro";
+import Twitter, { type Props as TwitterProps } from "./Twitter.astro";
+
+export interface Props {
+  title?: string;
+  description?: string;
+  keywords?: string | string[];
+  canonical?: string;
+  formatDetection?: string;
+  image?: string;
+  icon?: string;
+  themeColor?: string;
+  colorScheme?: MetaProps["colorScheme"];
+  facebook?: Omit<FacebookProps, "title" | "description">;
+  twitter?: Omit<TwitterProps, "title" | "description">;
+  robots?: string;
+}
+
+const {
+  title,
+  description,
+  keywords,
+  canonical,
+  formatDetection,
+  image,
+  icon,
+  themeColor,
+  colorScheme,
+  facebook,
+  twitter,
+  robots,
+} = Astro.props;
+---
+
+<Fragment>
+  <Meta
+    title={title}
+    description={description}
+    keywords={keywords}
+    canonical={canonical}
+    formatDetection={formatDetection}
+    image={image}
+    icon={icon}
+    themeColor={themeColor}
+    colorScheme={colorScheme}
+    robots={robots}
+  />
+  <Facebook
+    title={title}
+    description={description}
+    image={facebook?.image ?? image}
+    siteName={facebook?.siteName}
+    locale={facebook?.locale}
+    imageWidth={facebook?.imageWidth}
+    imageHeight={facebook?.imageHeight}
+    imageAlt={facebook?.imageAlt}
+    modifiedTime={facebook?.modifiedTime}
+    url={facebook?.url}
+    type={facebook?.type}
+  />
+  <Twitter
+    title={title}
+    description={description}
+    image={twitter?.image ?? image}
+    creator={twitter?.creator}
+    url={twitter?.url}
+    site={twitter?.site}
+    card={twitter?.card}
+  />
+</Fragment>

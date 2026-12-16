@@ -1,0 +1,242 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`EmDash site graph > preserves complete representative graphs 1`] = `
+{
+  "about": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@id": "https://example.com/#organization",
+        "@type": "Organization",
+        "name": "Org",
+        "url": "https://example.com/",
+      },
+      {
+        "@id": "https://example.com/#website",
+        "@type": "WebSite",
+        "name": "Site",
+        "publisher": {
+          "@id": "https://example.com/#organization",
+        },
+        "url": "https://example.com/",
+      },
+      {
+        "@id": "https://example.com/page/#breadcrumb",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "item": "https://example.com/",
+            "name": "Site",
+            "position": 1,
+          },
+          {
+            "@type": "ListItem",
+            "item": "https://example.com/page/",
+            "name": "Página",
+            "position": 2,
+          },
+        ],
+      },
+      {
+        "@id": "https://example.com/page/#webpage",
+        "@type": "AboutPage",
+        "breadcrumb": {
+          "@id": "https://example.com/page/#breadcrumb",
+        },
+        "description": "Conteúdo visível.",
+        "image": "https://example.com/images/page.jpg",
+        "inLanguage": "pt-BR",
+        "isPartOf": {
+          "@id": "https://example.com/#website",
+        },
+        "name": "Página",
+        "publisher": {
+          "@id": "https://example.com/#organization",
+        },
+        "url": "https://example.com/page/",
+      },
+    ],
+  },
+  "article": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@id": "https://example.com/#organization",
+        "@type": "Organization",
+        "name": "Org",
+        "url": "https://example.com/",
+      },
+      {
+        "@id": "https://example.com/#website",
+        "@type": "WebSite",
+        "name": "Site",
+        "publisher": {
+          "@id": "https://example.com/#organization",
+        },
+        "url": "https://example.com/",
+      },
+      {
+        "@id": "https://example.com/page/#breadcrumb",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "item": "https://example.com/",
+            "name": "Site",
+            "position": 1,
+          },
+          {
+            "@type": "ListItem",
+            "item": "https://example.com/page/",
+            "name": "Página",
+            "position": 2,
+          },
+        ],
+      },
+      {
+        "@id": "https://example.com/page/#webpage",
+        "@type": "WebPage",
+        "breadcrumb": {
+          "@id": "https://example.com/page/#breadcrumb",
+        },
+        "description": "Conteúdo visível.",
+        "image": "https://example.com/images/page.jpg",
+        "inLanguage": "pt-BR",
+        "isPartOf": {
+          "@id": "https://example.com/#website",
+        },
+        "mainEntity": {
+          "@id": "https://example.com/page/#article",
+        },
+        "name": "Página",
+        "publisher": {
+          "@id": "https://example.com/#organization",
+        },
+        "url": "https://example.com/page/",
+      },
+      {
+        "@id": "https://example.com/page/#article",
+        "@type": "NewsArticle",
+        "author": {
+          "@type": "Person",
+          "name": "Ana",
+        },
+        "datePublished": "2026-02-01",
+        "description": "Conteúdo visível.",
+        "headline": "Página",
+        "image": "https://example.com/images/page.jpg",
+        "inLanguage": "pt-BR",
+        "mainEntityOfPage": {
+          "@id": "https://example.com/page/#webpage",
+        },
+        "publisher": {
+          "@id": "https://example.com/#organization",
+        },
+        "url": "https://example.com/page/",
+      },
+    ],
+  },
+  "faq": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@id": "https://example.com/#organization",
+        "@type": "Organization",
+        "name": "Org",
+        "url": "https://example.com/",
+      },
+      {
+        "@id": "https://example.com/#website",
+        "@type": "WebSite",
+        "name": "Site",
+        "publisher": {
+          "@id": "https://example.com/#organization",
+        },
+        "url": "https://example.com/",
+      },
+      {
+        "@id": "https://example.com/page/#breadcrumb",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "item": "https://example.com/",
+            "name": "Site",
+            "position": 1,
+          },
+          {
+            "@type": "ListItem",
+            "item": "https://example.com/page/",
+            "name": "Página",
+            "position": 2,
+          },
+        ],
+      },
+      {
+        "@id": "https://example.com/page/#webpage",
+        "@type": "FAQPage",
+        "breadcrumb": {
+          "@id": "https://example.com/page/#breadcrumb",
+        },
+        "description": "Conteúdo visível.",
+        "image": "https://example.com/images/page.jpg",
+        "inLanguage": "pt-BR",
+        "isPartOf": {
+          "@id": "https://example.com/#website",
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sim.",
+            },
+            "name": "Visível?",
+          },
+        ],
+        "name": "Página",
+        "publisher": {
+          "@id": "https://example.com/#organization",
+        },
+        "url": "https://example.com/page/",
+      },
+    ],
+  },
+  "home": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@id": "https://example.com/#organization",
+        "@type": "Organization",
+        "name": "Org",
+        "url": "https://example.com/",
+      },
+      {
+        "@id": "https://example.com/#website",
+        "@type": "WebSite",
+        "name": "Site",
+        "publisher": {
+          "@id": "https://example.com/#organization",
+        },
+        "url": "https://example.com/",
+      },
+      {
+        "@id": "https://example.com/#webpage",
+        "@type": "WebPage",
+        "description": "Conteúdo visível.",
+        "image": "https://example.com/images/page.jpg",
+        "inLanguage": "pt-BR",
+        "isPartOf": {
+          "@id": "https://example.com/#website",
+        },
+        "name": "Página",
+        "publisher": {
+          "@id": "https://example.com/#organization",
+        },
+        "url": "https://example.com/",
+      },
+    ],
+  },
+}
+`;

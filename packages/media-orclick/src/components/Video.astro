@@ -1,0 +1,355 @@
+---
+import {
+	buildDirectMediaUrl,
+	getCachedMediaManifest,
+	normalizeMediaInput,
+	sanitizeMediaUrl,
+	type MediaInput,
+	type PortableTextMediaNode,
+} from "./media.ts";
+import Img from "./Img.astro";
+
+export type VideoSkin = "default" | "neutral" | "compat" | "scaffold";
+
+export interface VideoSource {
+	src: string;
+	type?: string;
+}
+
+export interface VideoTrack {
+	src: string;
+	kind?: "subtitles" | "captions" | "descriptions" | "chapters" | "metadata";
+	srclang?: string;
+	label?: string;
+	default?: boolean;
+}
+
+export interface Props {
+	video?: MediaInput | PortableTextMediaNode | null;
+	node?: PortableTextMediaNode | null;
+	src?: string | null;
+	sources?: VideoSource[];
+	tracks?: VideoTrack[];
+	poster?: MediaInput | PortableTextMediaNode | null;
+	skin?: VideoSkin;
+	background?: boolean;
+	width?: number;
+	height?: number;
+	aspectRatio?: string;
+	autoplay?: boolean;
+	muted?: boolean;
+	loop?: boolean;
+	playsinline?: boolean;
+	controls?: boolean;
+	preload?: "none" | "metadata" | "auto";
+	crossorigin?: "anonymous" | "use-credentials";
+	title?: string;
+	caption?: string;
+	class?: string;
+	style?: string;
+	id?: string;
+}
+
+const {
+	video,
+	node,
+	src: srcProp,
+	sources = [],
+	tracks = [],
+	poster,
+	skin = "default",
+	background = false,
+	width,
+	height,
+	aspectRatio,
+	autoplay,
+	muted,
+	loop,
+	playsinline = true,
+	controls = true,
+	preload = "metadata",
+	crossorigin,
+	title,
+	caption,
+	class: className,
+	style,
+	id,
+} = Astro.props;
+
+const storage = Astro.locals.emdash?.storage;
+const getPublicMediaUrl = Astro.locals.emdash?.getPublicMediaUrl;
+
+const normalizedVideo = normalizeMediaInput(video ?? node, srcProp);
+const manifest = normalizedVideo
+	? await getCachedMediaManifest(storage, normalizedVideo.id)
+	: null;
+
+const primarySrc = normalizedVideo
+	? buildDirectMediaUrl(normalizedVideo, getPublicMediaUrl, manifest?.storageKey)
+	: "";
+
+const sanitizedSources = sources
+	.map((item) => ({
+		src: sanitizeMediaUrl(item.src),
+		type: item.type,
+	}))
+	.filter((item) => Boolean(item.src));
+
+const hasMedia = Boolean(primarySrc || sanitizedSources.length > 0);
+
+const normalizedPoster = normalizeMediaInput(poster);
+const posterManifest = normalizedPoster
+	? await getCachedMediaManifest(storage, normalizedPoster.id)
+	: null;
+const posterUrl = normalizedPoster
+	? buildDirectMediaUrl(normalizedPoster, getPublicMediaUrl, posterManifest?.storageKey)
+	: undefined;
+const hasObjectPoster = Boolean(poster && typeof poster === "object");
+
+const resolvedWidth = width ?? manifest?.width ?? normalizedVideo?.width ?? undefined;
+const resolvedHeight = height ?? manifest?.height ?? normalizedVideo?.height ?? undefined;
+const computedAspectRatio =
+	aspectRatio ??
+	(resolvedWidth && resolvedHeight ? `${resolvedWidth} / ${resolvedHeight}` : "16 / 9");
+
+const videoType = manifest?.mimeType || normalizedVideo?.mimeType || undefined;
+const finalCaption = caption ?? normalizedVideo?.caption;
+const skinStyle = [`--casa-video-aspect: ${computedAspectRatio}`, style].filter(Boolean).join("; ");
+const bgSrc = primarySrc || sanitizedSources[0]?.src || "";
+
+const SkinTag =
+	controls === false
+		? "media-container"
+		: skin === "neutral"
+			? "video-neutral-skin"
+			: skin === "compat"
+				? "video-compat-skin"
+				: skin === "scaffold"
+					? "video-scaffold-skin"
+					: "video-skin";
+
+const bgNomuted = muted === false ? "" : undefined;
+const bgNoloop = loop === false ? "" : undefined;
+const bgNoautoplay = autoplay === false ? "" : undefined;
+---
+
+{
+	hasMedia &&
+		(finalCaption ? (
+			<figure class:list={["casa-media-video-figure", className]}>
+				{background ? (
+					<div class="casa-media-video__bg-wrap" style={skinStyle} aria-hidden="true">
+						{poster && (
+							<Img image={poster} alt="" priority class="casa-media-video__bg-poster" />
+						)}
+						<background-video-player id={id} class="casa-media-video__player">
+							<background-video-skin class="casa-media-video__surface casa-media-video__surface--bg">
+								<background-video
+									src={bgSrc}
+									crossorigin={crossorigin}
+									preload={preload}
+									nomuted={bgNomuted}
+									noloop={bgNoloop}
+									noautoplay={bgNoautoplay}
+								/>
+							</background-video-skin>
+						</background-video-player>
+					</div>
+				) : (
+					<video-player id={id} poster={posterUrl} class="casa-media-video__player">
+						<SkinTag class="casa-media-video__surface" style={skinStyle}>
+							<video
+								src={sanitizedSources.length === 0 ? primarySrc : undefined}
+								width={resolvedWidth}
+								height={resolvedHeight}
+								autoplay={autoplay || undefined}
+								muted={muted || undefined}
+								loop={loop || undefined}
+								playsinline={playsinline || undefined}
+								preload={preload}
+								crossorigin={crossorigin}
+								aria-label={title}
+							>
+								{primarySrc && sanitizedSources.length > 0 && (
+									<source src={primarySrc} type={videoType} />
+								)}
+								{sanitizedSources.map((source) => (
+									<source src={source.src} type={source.type} />
+								))}
+								{tracks.map((track) => (
+									<track
+										src={sanitizeMediaUrl(track.src)}
+										kind={track.kind}
+										srclang={track.srclang}
+										label={track.label}
+										default={track.default || undefined}
+									/>
+								))}
+							</video>
+							{controls !== false && hasObjectPoster && (
+								<Img image={poster} slot="poster" alt="" priority class="casa-media-video__poster" />
+							)}
+						</SkinTag>
+					</video-player>
+				)}
+				<figcaption class="casa-media-video__caption">{finalCaption}</figcaption>
+			</figure>
+		) : background ? (
+			<div class:list={["casa-media-video__bg-wrap", className]} style={skinStyle} aria-hidden="true">
+				{poster && (
+					<Img image={poster} alt="" priority class="casa-media-video__bg-poster" />
+				)}
+				<background-video-player id={id} class="casa-media-video__player">
+					<background-video-skin class="casa-media-video__surface casa-media-video__surface--bg">
+						<background-video
+							src={bgSrc}
+							crossorigin={crossorigin}
+							preload={preload}
+							nomuted={bgNomuted}
+							noloop={bgNoloop}
+							noautoplay={bgNoautoplay}
+						/>
+					</background-video-skin>
+				</background-video-player>
+			</div>
+		) : (
+			<video-player
+				id={id}
+				poster={posterUrl}
+				class="casa-media-video__player"
+			>
+				<SkinTag class:list={["casa-media-video__surface", className]} style={skinStyle}>
+					<video
+						src={sanitizedSources.length === 0 ? primarySrc : undefined}
+						width={resolvedWidth}
+						height={resolvedHeight}
+						autoplay={autoplay || undefined}
+						muted={muted || undefined}
+						loop={loop || undefined}
+						playsinline={playsinline || undefined}
+						preload={preload}
+						crossorigin={crossorigin}
+						aria-label={title}
+					>
+						{primarySrc && sanitizedSources.length > 0 && (
+							<source src={primarySrc} type={videoType} />
+						)}
+						{sanitizedSources.map((source) => (
+							<source src={source.src} type={source.type} />
+						))}
+						{tracks.map((track) => (
+							<track
+								src={sanitizeMediaUrl(track.src)}
+								kind={track.kind}
+								srclang={track.srclang}
+								label={track.label}
+								default={track.default || undefined}
+							/>
+						))}
+					</video>
+					{controls !== false && hasObjectPoster && (
+						<Img image={poster} slot="poster" alt="" priority class="casa-media-video__poster" />
+					)}
+				</SkinTag>
+			</video-player>
+		))
+}
+
+<script>
+	import "@videojs/html/video/player";
+
+	async function registerVideoElements() {
+		const loaders: Promise<unknown>[] = [];
+		if (document.querySelector("video-skin")) {
+			loaders.push(import("@videojs/html/video/skin"));
+		}
+		if (document.querySelector("video-neutral-skin")) {
+			loaders.push(import("@videojs/html/video/neutral-skin"));
+		}
+		if (document.querySelector("video-compat-skin")) {
+			loaders.push(import("@videojs/html/video/compat-skin"));
+		}
+		if (document.querySelector("video-scaffold-skin")) {
+			loaders.push(import("@videojs/html/video/scaffold-skin"));
+		}
+		if (document.querySelector("media-container")) {
+			loaders.push(import("@videojs/html/ui/container"));
+		}
+		if (document.querySelector("background-video-player")) {
+			loaders.push(
+				import("@videojs/html/background/player"),
+				import("@videojs/html/background/video"),
+				import("@videojs/html/background/skin"),
+			);
+		}
+		if (loaders.length > 0) {
+			await Promise.all(loaders);
+		}
+	}
+
+	void registerVideoElements();
+	document.addEventListener("astro:page-load", () => {
+		void registerVideoElements();
+	});
+</script>
+
+<style>
+	.casa-media-video-figure {
+		margin: 0;
+	}
+
+	.casa-media-video__surface {
+		display: block;
+		width: 100%;
+		aspect-ratio: var(--casa-video-aspect, 16 / 9);
+		--media-border-radius: var(--radius-media, 12px);
+		--media-font-family: var(--font-body, system-ui, sans-serif);
+	}
+
+	.casa-media-video__surface video {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.casa-media-video__bg-wrap {
+		position: relative;
+		display: block;
+		width: 100%;
+		overflow: hidden;
+		aspect-ratio: var(--casa-video-aspect, 16 / 9);
+		border-radius: var(--radius-media, 12px);
+	}
+
+	.casa-media-video__surface--bg {
+		position: relative;
+		z-index: 1;
+		height: 100%;
+		--media-object-fit: cover;
+		--media-object-position: center;
+	}
+
+	.casa-media-video__bg-poster {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.casa-media-video__poster {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: var(--media-object-fit, cover);
+		object-position: var(--media-object-position, center);
+	}
+
+	.casa-media-video__caption {
+		margin-block-start: 0.5rem;
+		font-size: 0.875rem;
+		color: var(--color-muted, #666);
+		text-align: center;
+	}
+</style>

@@ -1,0 +1,67 @@
+---
+/**
+ * Copyright (c) 2026-present Orcink Agencia, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+type ObjectType =
+  | "music.song"
+  | "music.album"
+  | "music.playlist"
+  | "music.radio_station"
+  | "video.movie"
+  | "video.episode"
+  | "video.tv_show"
+  | "video.other"
+  | "article"
+  | "book"
+  | "profile"
+  | "website";
+
+export interface Props {
+  url?: string;
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: ObjectType;
+  siteName?: string;
+  locale?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageAlt?: string;
+  modifiedTime?: string;
+}
+
+const {
+  url,
+  type,
+  title,
+  description,
+  image,
+  siteName,
+  locale,
+  imageWidth,
+  imageHeight,
+  imageAlt,
+  modifiedTime,
+} = Astro.props;
+---
+
+<Fragment>
+  {siteName && <meta property="og:site_name" content={siteName} />}
+  {locale && <meta property="og:locale" content={locale} />}
+  {image && imageWidth != null && (
+    <meta property="og:image:width" content={String(imageWidth)} />
+  )}
+  {image && imageHeight != null && (
+    <meta property="og:image:height" content={String(imageHeight)} />
+  )}
+  {image && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+  {modifiedTime && <meta property="og:modified_time" content={modifiedTime} />}
+  {url && <meta property="og:url" content={url} />}
+  {type && <meta property="og:type" content={type} />}
+  {title && <meta property="og:title" content={title} />}
+  {description && <meta property="og:description" content={description} />}
+  {image && <meta property="og:image" content={image} />}
+</Fragment>

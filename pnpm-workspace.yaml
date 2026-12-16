@@ -1,0 +1,18 @@
+packages:
+  - "packages/*"
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+  ffmpeg-static: true
+  workerd: false
+
+minimumReleaseAgeExclude:
+  - "@emdash-cms/admin@1.8.0"
+  - "@emdash-cms/auth@1.8.0"
+  - "@emdash-cms/blocks@1.8.0"
+  - "@emdash-cms/cloudflare@1.8.0"
+  - "@emdash-cms/gutenberg-to-portable-text@1.8.0"
+  - "@emdash-cms/internal-utils@0.1.0"
+  - "@emdash-cms/plugin-test@0.2.16"
+  - emdash@1.8.0

@@ -1,0 +1,30 @@
+{
+	"$schema": "../../node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
+	"slug": "media-processor",
+	"name": "Media Processor",
+	"version": "1.0.0",
+	"license": "MIT",
+	"publisher": "local.invalid",
+	"author": {
+		"name": "Orclick"
+	},
+	"security": {
+		"url": "https://local.invalid/security"
+	},
+	"description": "Processes uploaded images (WebP conversion, EXIF orientation, responsive and OG variants, focal-point regeneration) and videos (H.264 MP4 transcoding) via the site storage adapter.",
+	"keywords": ["media", "images", "webp", "video", "ffmpeg", "sharp", "focal-point"],
+	"capabilities": [
+		"media:read",
+		"media:write",
+		"media:bytes:read",
+		"media:metadata:write"
+	],
+	"allowedHosts": [],
+	"storage": {},
+	"admin": {},
+	"release": {
+		"requires": {
+			"env:emdash": ">=1.8.0"
+		}
+	}
+}

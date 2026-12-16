@@ -1,0 +1,31 @@
+---
+/**
+ * Copyright (c) 2026-present Orcink Agencia, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+type CardType = "summary" | "summary_large_image" | "app" | "player";
+
+export interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  card?: CardType;
+  site?: string;
+  creator?: string;
+  url?: string;
+}
+
+const { card, site, title, description, image, creator, url } = Astro.props;
+---
+
+<Fragment>
+  {creator && <meta name="twitter:creator" content={creator} />}
+  {url && <meta name="twitter:url" content={url} />}
+  {card && <meta name="twitter:card" content={card} />}
+  {site && <meta name="twitter:site" content={site} />}
+  {title && <meta name="twitter:title" content={title} />}
+  {description && <meta name="twitter:description" content={description} />}
+  {image && <meta name="twitter:image" content={image} />}
+</Fragment>

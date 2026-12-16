@@ -1,0 +1,141 @@
+{
+  "name": "plugins-emdash",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Orclick plugins for EmDash CMS (media processing and SEO).",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orClickag/plugins-emdash.git"
+  },
+  "keywords": [
+    "emdash",
+    "emdash-plugin",
+    "astro",
+    "media",
+    "seo"
+  ],
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=1 build && tsdown",
+    "typecheck": "pnpm -r typecheck && tsc --noEmit",
+    "test": "pnpm -r test",
+    "validate": "pnpm --filter seo-orclick validate"
+  },
+  "exports": {
+    "./media": {
+      "types": "./dist/media/index.d.mts",
+      "default": "./dist/media/index.mjs"
+    },
+    "./media/plugin": {
+      "types": "./dist/media/plugin.d.mts",
+      "default": "./dist/media/plugin.mjs"
+    },
+    "./media/middleware": {
+      "types": "./dist/media/middleware.d.mts",
+      "default": "./dist/media/middleware.mjs"
+    },
+    "./media/service": {
+      "types": "./packages/media-orclick/dist/service.d.mts",
+      "default": "./packages/media-orclick/dist/service.mjs"
+    },
+    "./media/processor": {
+      "types": "./packages/media-orclick/dist/processor.d.mts",
+      "default": "./packages/media-orclick/dist/processor.mjs"
+    },
+    "./media/storage": {
+      "types": "./packages/media-orclick/dist/storage.d.mts",
+      "default": "./packages/media-orclick/dist/storage.mjs"
+    },
+    "./media/components": "./packages/media-orclick/src/components/index.ts",
+    "./media/components/Img.astro": "./packages/media-orclick/src/components/Img.astro",
+    "./media/components/Video.astro": "./packages/media-orclick/src/components/Video.astro",
+    "./seo": {
+      "types": "./dist/seo/index.d.mts",
+      "default": "./dist/seo/index.mjs"
+    },
+    "./seo/sandbox": {
+      "types": "./packages/seo-orclick/dist/plugin.d.mts",
+      "default": "./packages/seo-orclick/dist/plugin.mjs"
+    },
+    "./seo/native": {
+      "types": "./dist/seo/native.d.mts",
+      "default": "./dist/seo/native.mjs"
+    },
+    "./seo/native-plugin": {
+      "types": "./dist/seo/native-plugin.d.mts",
+      "default": "./dist/seo/native-plugin.mjs"
+    },
+    "./seo/admin": "./packages/seo-orclick/src/admin/react.tsx",
+    "./seo/meta": "./packages/seo-orclick/src/meta/index.ts",
+    "./seo/meta/Seo.astro": "./packages/seo-orclick/src/meta/Seo.astro",
+    "./seo/meta/Meta.astro": "./packages/seo-orclick/src/meta/Meta.astro",
+    "./seo/meta/Facebook.astro": "./packages/seo-orclick/src/meta/Facebook.astro",
+    "./seo/meta/Twitter.astro": "./packages/seo-orclick/src/meta/Twitter.astro",
+    "./seo/tags": "./packages/seo-orclick/src/tags/index.ts",
+    "./seo/tags/GoogleTagManager.astro": "./packages/seo-orclick/src/tags/GoogleTagManager.astro",
+    "./seo/tags/rybbit.astro": "./packages/seo-orclick/src/tags/rybbit.astro",
+    "./seo/schema": {
+      "types": "./packages/seo-orclick/dist/schema.d.mts",
+      "default": "./packages/seo-orclick/dist/schema.mjs"
+    },
+    "./seo/schema/Schema.astro": "./packages/seo-orclick/src/schema/Schema.astro"
+  },
+  "files": [
+    "dist",
+    "packages/media-orclick/dist",
+    "packages/media-orclick/src/components",
+    "packages/media-orclick/src/processing",
+    "packages/media-orclick/src/storage",
+    "packages/media-orclick/src/types.ts",
+    "packages/media-orclick/emdash-plugin.jsonc",
+    "packages/seo-orclick/dist",
+    "packages/seo-orclick/src/admin",
+    "packages/seo-orclick/src/core",
+    "packages/seo-orclick/src/meta",
+    "packages/seo-orclick/src/tags",
+    "packages/seo-orclick/src/schema",
+    "packages/seo-orclick/scripts",
+    "packages/seo-orclick/emdash-plugin.jsonc",
+    "packages/seo-orclick/LICENSE",
+    "LICENSE",
+    "README.md"
+  ],
+  "dependencies": {
+    "@videojs/html": "10.9.0",
+    "ffmpeg-static": "^5.3.0",
+    "schema-dts": "^2.1.0",
+    "sharp": "0.35.6",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@emdash-cms/blocks": "^1.8.0",
+    "astro": ">=6.0.0",
+    "emdash": ">=1.8.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@emdash-cms/blocks": {
+      "optional": true
+    },
+    "astro": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@emdash-cms/blocks": "^1.8.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "astro": "^7.3.2",
+    "emdash": "^1.8.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "tsdown": "^0.20.3",
+    "typescript": "^6.0.3"
+  }
+}

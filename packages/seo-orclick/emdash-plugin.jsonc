@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
+  "slug": "seo-orclick",
+  "name": "SEO Orclick",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "description": "Bilingual SEO audit and structured data for EmDash.",
+  "capabilities": ["content:revisions:read", "schema:read", "admin.editor-draft:read", "hooks.content-policy:register"],
+  "allowedHosts": [],
+  "admin": {
+    "pages": [
+      {
+        "path": "/dashboard",
+        "label": "SEO Orclick",
+        "icon": "search",
+      },
+    ],
+    "widgets": [{ "id": "audit-summary", "title": "SEO Orclick", "size": "half" }],
+    "editorPanels": [
+      {
+        "id": "seo-analyzer",
+        "title": "SEO Orclick",
+        "route": "editor/analyze",
+        "collections": ["pages", "posts"],
+        "draft": { "read": { "fields": ["title", "excerpt", "content", "body", "featured_image"] } },
+        "order": 10,
+      },
+    ],
+  },
+  "publisher": "local.invalid",
+  "author": {
+    "name": "Orclick",
+  },
+  "security": {
+    "url": "https://local.invalid/security",
+  },
+  "release": { "requires": { "env:emdash": ">=1.8.0" } },
+}

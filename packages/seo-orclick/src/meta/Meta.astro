@@ -1,0 +1,57 @@
+---
+/**
+ * Copyright (c) 2026-present Orcink Agencia, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * See the LICENSE file for details.
+ */
+
+type ColorScheme = "normal" | "light" | "dark" | "only light";
+
+export interface Props {
+  title?: string;
+  description?: string;
+  keywords?: string | string[];
+  canonical?: string;
+  formatDetection?: string;
+  image?: string;
+  icon?: string;
+  themeColor?: string;
+  colorScheme?: ColorScheme;
+  robots?: string;
+}
+
+const {
+  title,
+  description,
+  keywords,
+  icon,
+  themeColor,
+  colorScheme,
+  robots,
+  canonical,
+  formatDetection,
+  image,
+} = Astro.props;
+---
+
+<Fragment>
+  {title && <title>{title}</title>}
+  {description && <meta name="description" content={description} />}
+  {keywords && (
+    <meta
+      name="keywords"
+      content={Array.isArray(keywords) ? keywords.join(", ") : keywords}
+    />
+  )}
+  {canonical && <link rel="canonical" href={canonical} />}
+  {formatDetection && (
+    <meta name="format-detection" content={formatDetection} />
+  )}
+  {title && <meta itemprop="name" content={title} />}
+  {description && <meta itemprop="description" content={description} />}
+  {image && <meta itemprop="image" content={image} />}
+  {icon && <link rel="icon" href={icon} />}
+  {colorScheme && <meta name="color-scheme" content={colorScheme} />}
+  {themeColor && <meta name="theme-color" content={themeColor} />}
+  {robots && <meta name="robots" content={robots} />}
+</Fragment>
