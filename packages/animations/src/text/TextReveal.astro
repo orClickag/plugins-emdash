@@ -1,0 +1,35 @@
+---
+interface Props {
+  text?: string | null;
+  as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span" | "div";
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { text, as: Tag = "span", class: className, ...attrs } = Astro.props;
+---
+
+<Tag {...attrs} class:list={["text-reveal", className]}>{text != null ? text : <slot />}</Tag>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .text-reveal {
+      animation: text-reveal 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes text-reveal {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+        filter: blur(6px);
+        clip-path: inset(0 0 100% 0);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+        clip-path: inset(0 0 0 0);
+      }
+    }
+  }
+</style>

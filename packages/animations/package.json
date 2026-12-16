@@ -15,6 +15,7 @@
     "./blur/BlurScrollRoot.astro": "./src/blur/BlurScrollRoot.astro",
     "./blur/BlurSection.astro": "./src/blur/BlurSection.astro",
     "./text/RevealText.astro": "./src/text/RevealText.astro",
+    "./text/TextReveal.astro": "./src/text/TextReveal.astro",
     "./blur/blur.css": "./src/blur/blur.css"
   },
   "files": ["src", "README.md"],

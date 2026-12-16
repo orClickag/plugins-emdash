@@ -39,6 +39,20 @@ import BlurSection from "animations-orclick/blur/BlurSection.astro";
 
 ## Revelação de texto
 
+Para animar o elemento inteiro mantendo o texto direto no HTML:
+
+```astro
+---
+import TextReveal from "animations-orclick/text/TextReveal.astro";
+---
+
+<TextReveal as="h1" text="Título da página" />
+```
+
+O componente também aceita conteúdo pelo slot e respeita a preferência por movimento reduzido.
+
+Para revelar cada caractere individualmente:
+
 ```astro
 ---
 import RevealText from "animations-orclick/text/RevealText.astro";
