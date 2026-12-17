@@ -21,15 +21,39 @@ it("saves and reloads a keyword through the authenticated editor panel", async (
   expect(approved?.blocks).toHaveLength(4);
   expect(JSON.stringify(first)).toContain("Salvar e reanalisar");
   expect(JSON.stringify(first)).toContain("Palavra-chave principal");
-  await host.admin.submitEditorPanel("seo-analyzer", "pages", entry.id, "save_schema", { pageType: "WebPage", articleType: "auto", keyword: "exemplo" }, { user: editor, locale: "pt-BR", blockId: "entry_schema" });
+  expect(JSON.stringify(first)).toContain("Palavras-chave SEO");
+  expect(JSON.stringify(first)).toContain('"action_id":"pageType"');
+  expect(JSON.stringify(first)).not.toContain('"action_id":"articleType"');
+  await host.admin.submitEditorPanel("seo-analyzer", "pages", entry.id, "save_schema", { pageType: "WebPage", articleType: "auto", keyword: "exemplo", metaKeywords: " café, , chá " }, { user: editor, locale: "pt-BR", blockId: "entry_schema" });
   const reloaded = await host.admin.loadEditorPanel("seo-analyzer", "pages", entry.id, { user: editor, locale: "pt-BR" });
   expect(JSON.stringify(reloaded)).toContain("exemplo");
+  expect(JSON.stringify(reloaded)).toContain("café, chá");
+  expect((await host.actions.content.publish("pages", entry.id)).success).toBe(true);
+  const page = { kind: "content", pageType: "website", url: "https://site.example/sample", path: "/sample", title: "Example", canonical: null, description: null, image: null, siteName: "Example", locale: "en", preview: false, content: { collection: "pages", id: entry.id, slug: "sample" } };
+  expect(await host.transport.invokeHook("page:metadata", { page })).toEqual(expect.arrayContaining([{ kind: "meta", name: "keywords", content: "café, chá" }]));
+  const invalidMeta = await host.admin.submitEditorPanel("seo-analyzer", "pages", entry.id, "save_schema", { pageType: "WebPage", articleType: "auto", metaKeywords: "x".repeat(501) }, { user: editor, locale: "pt-BR", blockId: "entry_schema" });
+  expect(JSON.stringify(invalidMeta)).toContain("até 500 caracteres");
   const invalid = await host.admin.submitEditorPanel("seo-analyzer", "pages", entry.id, "save_schema", { pageType: "WebPage", articleType: "auto", keyword: "x".repeat(201) }, { user: editor, locale: "pt-BR", blockId: "entry_schema" });
   expect(JSON.stringify(invalid)).toContain("até 200 caracteres");
   const afterInvalid = await host.admin.loadEditorPanel("seo-analyzer", "pages", entry.id, { user: editor, locale: "pt-BR" });
   expect(JSON.stringify(afterInvalid)).toContain("exemplo");
   const outsider = await host.fixtures.user({ email: "author@example.com", role: "author" });
   await expect(host.admin.loadEditorPanel("seo-analyzer", "pages", entry.id, { user: outsider })).rejects.toThrow();
+});
+
+it("offers article types only for posts and saves the selected type", async () => {
+  host = await createPluginRuntimeTestHost({ site: { url: "https://site.example" } });
+  const editor = await host.fixtures.user({ email: "post-editor@example.com", role: "editor" });
+  await host.fixtures.collection({ slug: "posts", label: "Posts", hasSeo: true, fields: [{ slug: "title", label: "Title", type: "string" }] });
+  const entry = await host.fixtures.content("posts", { slug: "sample", data: { title: "Example" }, authorId: editor.id });
+  const panel = await host.admin.loadEditorPanel("seo-analyzer", "posts", entry.id, { user: editor });
+  expect(JSON.stringify(panel)).toContain('"action_id":"articleType"');
+  expect(JSON.stringify(panel)).not.toContain('"action_id":"pageType"');
+  const saved = await host.admin.submitEditorPanel("seo-analyzer", "posts", entry.id, "save_schema", { articleType: "NewsArticle" }, { user: editor, blockId: "entry_schema" });
+  expect(JSON.stringify(saved)).toContain('"initial_value":"NewsArticle"');
+  expect((await host.actions.content.publish("posts", entry.id)).success).toBe(true);
+  const page = { kind: "content", pageType: "article", url: "https://site.example/posts/sample", path: "/posts/sample", title: "Example", canonical: null, description: null, image: null, siteName: "Example", locale: "en", preview: false, content: { collection: "posts", id: entry.id, slug: "sample" } };
+  expect(JSON.stringify(await host.transport.invokeHook("page:metadata", { page }))).toContain('"@type":"NewsArticle"');
 });
 
 it("runs a bounded audit and restricts it to editors", async () => {

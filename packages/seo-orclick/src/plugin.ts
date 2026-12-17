@@ -71,24 +71,33 @@ async function runEditorPanel({
   const entry = raw && await savedEntry(ctx, collection, raw);
   if (!entry) return { blocks: [{ type: "section", text: t.insufficient }] };
   const keywordKey = entryKey("keyword", collection, id);
+  const metaKeywordsKey = entryKey("meta-keywords", collection, id);
   const schemaKey = entryKey("schema", collection, id);
   const values = object(input.values);
-  let [keyword, schema] = await Promise.all([ctx.kv.get<string>(keywordKey), ctx.kv.get<EntrySchema>(schemaKey)]);
+  let [keyword, schema, metaKeywords] = await Promise.all([ctx.kv.get<string>(keywordKey), ctx.kv.get<EntrySchema>(schemaKey), ctx.kv.get<string>(metaKeywordsKey)]);
   let feedback = "";
   if (input.type === "form_submit" && input.action_id === "save_schema") {
     const { pageType, articleType, faqEnabled } = values;
     if (values.keyword !== undefined && (typeof values.keyword !== "string" || values.keyword.length > 200)) {
       feedback = t.keywordInvalid;
-    } else if (typeof pageType !== "string" || !webPageTypes.some((type) => type === pageType) ||
-        typeof articleType !== "string" || !(articleType === "auto" || articleType === "none" || articleTypes.some((type) => type === articleType)) ||
+    } else if (values.metaKeywords !== undefined && (typeof values.metaKeywords !== "string" || values.metaKeywords.length > 500)) {
+      feedback = t.metaKeywordsInvalid;
+    } else if ((collection !== "posts" && (typeof pageType !== "string" || !webPageTypes.some((type) => type === pageType))) ||
+        (collection === "posts" && (typeof articleType !== "string" || !(articleType === "auto" || articleType === "none" || articleTypes.some((type) => type === articleType)))) ||
         (faqEnabled !== undefined && typeof faqEnabled !== "boolean")) {
       feedback = t.invalidSettings;
     } else {
-      schema = { pageType, articleType, faqEnabled: faqEnabled ?? schema?.faqEnabled ?? true };
+      schema = { pageType: collection === "posts" ? schema?.pageType ?? "WebPage" : pageType as string,
+        articleType: collection === "posts" ? articleType as string : schema?.articleType ?? "auto",
+        faqEnabled: faqEnabled ?? schema?.faqEnabled ?? true };
       await ctx.kv.set(schemaKey, schema);
       if (typeof values.keyword === "string") {
         keyword = values.keyword.trim();
         await ctx.kv.set(keywordKey, keyword);
+      }
+      if (typeof values.metaKeywords === "string") {
+        metaKeywords = values.metaKeywords.split(",").map((value) => value.trim()).filter(Boolean).join(", ");
+        await ctx.kv.set(metaKeywordsKey, metaKeywords);
       }
       feedback = t.settingsSaved;
     }
@@ -111,7 +120,7 @@ async function runEditorPanel({
     ] },
     { type: "context", text: draft || liveDraft ? t.draftLoaded : t.saved },
     { type: "divider" },
-    schemaForm(schema, t, focusKeyword),
+    schemaForm(collection, schema, t, focusKeyword, metaKeywords ?? ""),
     ...(feedback ? [{ type: "section" as const, text: feedback }] : []),
     { type: "actions", elements: [{ type: "button", action_id: "analyze_draft", label: t.draftAnalyze }] },
     { type: "divider" },

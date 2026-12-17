@@ -43,16 +43,16 @@ export function select(action_id: string, label: string, initial_value: string, 
   return { type: "select", action_id, label, initial_value, options: options.map((value) => ({ label: value, value })) };
 }
 
-export function schemaForm(schema: EntrySchema | null | undefined, t: Messages, keyword: string): Block {
+export function schemaForm(collection: string, schema: EntrySchema | null | undefined, t: Messages, keyword: string, metaKeywords: string): Block {
   return {
     type: "form", block_id: "entry_schema",
     fields: [
       { type: "text_input", action_id: "keyword", label: t.keywordLabel, initial_value: keyword },
-      select("pageType", t.pageType, schema?.pageType || "WebPage", [...webPageTypes]),
-      { type: "select", action_id: "articleType", label: t.articleType, initial_value: schema?.articleType || "auto", options: [
+      { type: "text_input", action_id: "metaKeywords", label: t.metaKeywordsLabel, initial_value: metaKeywords },
+      ...(collection === "posts" ? [{ type: "select" as const, action_id: "articleType", label: t.articleType, initial_value: schema?.articleType || "auto", options: [
         { label: t.defaultChoice, value: "auto" }, { label: t.disableArticle, value: "none" },
         ...articleTypes.map((value) => ({ label: value, value })),
-      ] },
+      ] }] : [select("pageType", t.pageType, schema?.pageType || "WebPage", [...webPageTypes])]),
       { type: "toggle", action_id: "faqEnabled", label: t.faqEnabled, initial_value: schema?.faqEnabled !== false },
     ],
     submit: { action_id: "save_schema", label: t.saveRecheck },

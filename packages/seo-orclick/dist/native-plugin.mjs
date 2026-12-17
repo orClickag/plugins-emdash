@@ -618,7 +618,7 @@ function select(action_id, label, initial_value, options) {
 		}))
 	};
 }
-function schemaForm(schema, t, keyword) {
+function schemaForm(collection, schema, t, keyword, metaKeywords) {
 	return {
 		type: "form",
 		block_id: "entry_schema",
@@ -629,8 +629,13 @@ function schemaForm(schema, t, keyword) {
 				label: t.keywordLabel,
 				initial_value: keyword
 			},
-			select("pageType", t.pageType, schema?.pageType || "WebPage", [...webPageTypes]),
 			{
+				type: "text_input",
+				action_id: "metaKeywords",
+				label: t.metaKeywordsLabel,
+				initial_value: metaKeywords
+			},
+			...collection === "posts" ? [{
 				type: "select",
 				action_id: "articleType",
 				label: t.articleType,
@@ -649,7 +654,7 @@ function schemaForm(schema, t, keyword) {
 						value
 					}))
 				]
-			},
+			}] : [select("pageType", t.pageType, schema?.pageType || "WebPage", [...webPageTypes])],
 			{
 				type: "toggle",
 				action_id: "faqEnabled",
@@ -1593,6 +1598,8 @@ const messages = {
 		indexing: "Indexação",
 		keywordTitle: "Palavra-chave no título",
 		keywordLabel: "Palavra-chave principal (opcional)",
+		metaKeywordsLabel: "Palavras-chave SEO, separadas por vírgula (opcional)",
+		metaKeywordsInvalid: "Informe palavras-chave SEO com até 500 caracteres.",
 		saveRecheck: "Salvar e reanalisar",
 		issues: "Erros / Avisos",
 		reading: "Tempo de leitura",
@@ -1794,6 +1801,8 @@ const messages = {
 		indexing: "Indexing",
 		keywordTitle: "Keyword in title",
 		keywordLabel: "Focus keyword (optional)",
+		metaKeywordsLabel: "SEO keywords, separated by commas (optional)",
+		metaKeywordsInvalid: "Enter SEO keywords of at most 500 characters.",
 		saveRecheck: "Save & re-check",
 		issues: "Errors / Warnings",
 		reading: "Reading time",
@@ -2346,6 +2355,12 @@ async function metadata({ page }, ctx) {
 		});
 		if (hasNoIndex(settings.defaultRobots)) return result;
 	}
+	const metaKeywords = await ctx.kv.get(entryKey("meta-keywords", collection, id));
+	if (metaKeywords) result.push({
+		kind: "meta",
+		name: "keywords",
+		content: metaKeywords
+	});
 	if (settings.schemaEnabled) {
 		const [selection, live] = await Promise.all([ctx.kv.get(entryKey("schema", collection, id)), savedEntry(ctx, collection, entry, false)]);
 		const graph = live && pageGraph({
@@ -2763,24 +2778,34 @@ async function runEditorPanel({ collection, id, locale, input, ctx, preloadedRaw
 		text: t.insufficient
 	}] };
 	const keywordKey = entryKey("keyword", collection, id);
+	const metaKeywordsKey = entryKey("meta-keywords", collection, id);
 	const schemaKey = entryKey("schema", collection, id);
 	const values = object(input.values);
-	let [keyword, schema] = await Promise.all([ctx.kv.get(keywordKey), ctx.kv.get(schemaKey)]);
+	let [keyword, schema, metaKeywords] = await Promise.all([
+		ctx.kv.get(keywordKey),
+		ctx.kv.get(schemaKey),
+		ctx.kv.get(metaKeywordsKey)
+	]);
 	let feedback = "";
 	if (input.type === "form_submit" && input.action_id === "save_schema") {
 		const { pageType, articleType, faqEnabled } = values;
 		if (values.keyword !== void 0 && (typeof values.keyword !== "string" || values.keyword.length > 200)) feedback = t.keywordInvalid;
-		else if (typeof pageType !== "string" || !webPageTypes.some((type) => type === pageType) || typeof articleType !== "string" || !(articleType === "auto" || articleType === "none" || articleTypes.some((type) => type === articleType)) || faqEnabled !== void 0 && typeof faqEnabled !== "boolean") feedback = t.invalidSettings;
+		else if (values.metaKeywords !== void 0 && (typeof values.metaKeywords !== "string" || values.metaKeywords.length > 500)) feedback = t.metaKeywordsInvalid;
+		else if (collection !== "posts" && (typeof pageType !== "string" || !webPageTypes.some((type) => type === pageType)) || collection === "posts" && (typeof articleType !== "string" || !(articleType === "auto" || articleType === "none" || articleTypes.some((type) => type === articleType))) || faqEnabled !== void 0 && typeof faqEnabled !== "boolean") feedback = t.invalidSettings;
 		else {
 			schema = {
-				pageType,
-				articleType,
+				pageType: collection === "posts" ? schema?.pageType ?? "WebPage" : pageType,
+				articleType: collection === "posts" ? articleType : schema?.articleType ?? "auto",
 				faqEnabled: faqEnabled ?? schema?.faqEnabled ?? true
 			};
 			await ctx.kv.set(schemaKey, schema);
 			if (typeof values.keyword === "string") {
 				keyword = values.keyword.trim();
 				await ctx.kv.set(keywordKey, keyword);
+			}
+			if (typeof values.metaKeywords === "string") {
+				metaKeywords = values.metaKeywords.split(",").map((value) => value.trim()).filter(Boolean).join(", ");
+				await ctx.kv.set(metaKeywordsKey, metaKeywords);
 			}
 			feedback = t.settingsSaved;
 		}
@@ -2821,7 +2846,7 @@ async function runEditorPanel({ collection, id, locale, input, ctx, preloadedRaw
 			text: draft || liveDraft ? t.draftLoaded : t.saved
 		},
 		{ type: "divider" },
-		schemaForm(schema, t, focusKeyword),
+		schemaForm(collection, schema, t, focusKeyword, metaKeywords ?? ""),
 		...feedback ? [{
 			type: "section",
 			text: feedback

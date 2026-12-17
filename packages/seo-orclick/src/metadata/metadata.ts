@@ -141,6 +141,8 @@ export async function metadata({ page }: PageMetadataEvent, ctx: PluginContext):
     result.push({ kind: "meta", name: "robots", content: settings.defaultRobots });
     if (hasNoIndex(settings.defaultRobots)) return result;
   }
+  const metaKeywords = await ctx.kv.get<string>(entryKey("meta-keywords", collection, id));
+  if (metaKeywords) result.push({ kind: "meta", name: "keywords", content: metaKeywords });
   if (settings.schemaEnabled) {
     const [selection, live] = await Promise.all([
       ctx.kv.get<EntrySchema>(entryKey("schema", collection, id)), savedEntry(ctx, collection, entry, false),
