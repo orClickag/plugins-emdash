@@ -77,18 +77,20 @@ async function runEditorPanel({
   let [keyword, schema, metaKeywords] = await Promise.all([ctx.kv.get<string>(keywordKey), ctx.kv.get<EntrySchema>(schemaKey), ctx.kv.get<string>(metaKeywordsKey)]);
   let feedback = "";
   if (input.type === "form_submit" && input.action_id === "save_schema") {
-    const { pageType, articleType, faqEnabled } = values;
+    const { pageType, articleType, faqEnabled, branchId } = values;
     if (values.keyword !== undefined && (typeof values.keyword !== "string" || values.keyword.length > 200)) {
       feedback = t.keywordInvalid;
     } else if (values.metaKeywords !== undefined && (typeof values.metaKeywords !== "string" || values.metaKeywords.length > 500)) {
       feedback = t.metaKeywordsInvalid;
     } else if ((collection !== "posts" && (typeof pageType !== "string" || !webPageTypes.some((type) => type === pageType))) ||
         (collection === "posts" && (typeof articleType !== "string" || !(articleType === "auto" || articleType === "none" || articleTypes.some((type) => type === articleType)))) ||
-        (faqEnabled !== undefined && typeof faqEnabled !== "boolean")) {
+        (faqEnabled !== undefined && typeof faqEnabled !== "boolean") ||
+        (branchId !== undefined && (typeof branchId !== "string" || (branchId !== "all" && (settings.singleLocation || !settings.branches.some((branch) => branch.id === branchId)))))) {
       feedback = t.invalidSettings;
     } else {
       schema = { pageType: collection === "posts" ? schema?.pageType ?? "WebPage" : pageType as string,
         articleType: collection === "posts" ? articleType as string : schema?.articleType ?? "auto",
+        ...(typeof branchId === "string" ? (branchId === "all" ? {} : { branchId }) : schema?.branchId ? { branchId: schema.branchId } : {}),
         faqEnabled: faqEnabled ?? schema?.faqEnabled ?? true };
       await ctx.kv.set(schemaKey, schema);
       if (typeof values.keyword === "string") {
@@ -120,7 +122,7 @@ async function runEditorPanel({
     ] },
     { type: "context", text: draft || liveDraft ? t.draftLoaded : t.saved },
     { type: "divider" },
-    schemaForm(collection, schema, t, focusKeyword, metaKeywords ?? ""),
+    schemaForm(collection, schema, t, focusKeyword, metaKeywords ?? "", settings),
     ...(feedback ? [{ type: "section" as const, text: feedback }] : []),
     { type: "actions", elements: [{ type: "button", action_id: "analyze_draft", label: t.draftAnalyze }] },
     { type: "divider" },

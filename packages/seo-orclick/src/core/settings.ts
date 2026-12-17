@@ -42,13 +42,16 @@ export type Settings = Limits & OrganizationDetails & {
   twitterSite: string;
   ogSiteName: string;
   defaultRobots: string;
+  gtmId: string;
+  rybbitSiteId: string;
+  rybbitUrl: string;
 };
 
 export const defaults: Settings = {
   ...defaultLimits, ...emptyOrganization, collections: "", singleLocation: true, branches: [],
   searchTemplate: "", homeLabel: "", schemaEnabled: true, websiteEnabled: true, breadcrumbsEnabled: true, faqEnabled: true,
   dailyAudit: false, publishMinimum: 0, titleTemplate: "", twitterCard: "",
-  twitterSite: "", ogSiteName: "", defaultRobots: "",
+  twitterSite: "", ogSiteName: "", defaultRobots: "", gtmId: "", rybbitSiteId: "", rybbitUrl: "",
 };
 
 function normalizeOrganization(values: Record<string, unknown>, branch = false): OrganizationDetails | null {
@@ -99,7 +102,7 @@ export function normalizeSettings(values: Record<string, unknown>): Settings | n
     settings[key] = value;
   }
   if (settings.titleMin > settings.titleMax || settings.descriptionMin > settings.descriptionMax) return null;
-  const textFields = ["collections", "homeLabel", "searchTemplate", "titleTemplate", "twitterSite", "ogSiteName", "defaultRobots"] as const;
+  const textFields = ["collections", "homeLabel", "searchTemplate", "titleTemplate", "twitterSite", "ogSiteName", "defaultRobots", "gtmId", "rybbitSiteId", "rybbitUrl"] as const;
   for (const key of textFields) {
     const value = values[key] ?? "";
     if (typeof value !== "string" || value.length > 500) return null;
@@ -133,6 +136,12 @@ export function normalizeSettings(values: Record<string, unknown>): Settings | n
   if (card !== "" && card !== "summary" && card !== "summary_large_image") return null;
   settings.twitterCard = card;
   if (settings.twitterSite && !/^@[a-z0-9_]{1,15}$/i.test(settings.twitterSite)) return null;
+  if (settings.gtmId && !/^GTM-[A-Z0-9]{5,}$/i.test(settings.gtmId)) return null;
+  if (settings.rybbitSiteId.length > 200) return null;
+  if (settings.rybbitUrl) {
+    const url = httpUrl(settings.rybbitUrl);
+    if (!url || url.search || url.hash) return null;
+  }
   if (/[^\x20-\x7e]/.test(settings.defaultRobots)) return null;
   if (settings.collections && !settings.collections.split(/[\s,]+/).filter(Boolean).every((slug) => /^[a-z0-9_-]+$/.test(slug))) return null;
   return settings;

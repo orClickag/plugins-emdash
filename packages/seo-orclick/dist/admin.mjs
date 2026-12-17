@@ -30,6 +30,12 @@ const messages = {
 		headOffice: "Dados da sede",
 		branchAdd: "Adicionar filial",
 		branchName: "Nome da filial",
+		pageBranch: "Filial desta página",
+		allBranches: "Todas as filiais (padrão)",
+		gtmId: "ID do Google Tag Manager",
+		rybbitSiteId: "ID do site no Rybbit",
+		rybbitUrl: "URL do Rybbit",
+		removedBranch: "Filial removida — selecione outra opção",
 		branchLocation: "Localidade",
 		branchSave: "Salvar filial",
 		branchEdit: "Editar filial",
@@ -233,6 +239,12 @@ const messages = {
 		headOffice: "Head office details",
 		branchAdd: "Add branch",
 		branchName: "Branch name",
+		pageBranch: "Branch for this page",
+		allBranches: "All branches (default)",
+		gtmId: "Google Tag Manager ID",
+		rybbitSiteId: "Rybbit site ID",
+		rybbitUrl: "Rybbit URL",
+		removedBranch: "Branch removed — select another option",
 		branchLocation: "Location",
 		branchSave: "Save branch",
 		branchEdit: "Edit branch",
@@ -1472,7 +1484,10 @@ function SettingsLimitsView({ settings, t, onSaveAction, saving }) {
 		wordsMin: settings.wordsMin,
 		slugMax: settings.slugMax,
 		publishMinimum: settings.publishMinimum,
-		collections: settings.collections
+		collections: settings.collections,
+		gtmId: settings.gtmId,
+		rybbitSiteId: settings.rybbitSiteId,
+		rybbitUrl: settings.rybbitUrl
 	});
 	useEffect(() => {
 		setForm({
@@ -1484,7 +1499,10 @@ function SettingsLimitsView({ settings, t, onSaveAction, saving }) {
 			wordsMin: settings.wordsMin,
 			slugMax: settings.slugMax,
 			publishMinimum: settings.publishMinimum,
-			collections: settings.collections
+			collections: settings.collections,
+			gtmId: settings.gtmId,
+			rybbitSiteId: settings.rybbitSiteId,
+			rybbitUrl: settings.rybbitUrl
 		});
 	}, [settings]);
 	return /* @__PURE__ */ jsx("div", {
@@ -1507,6 +1525,26 @@ function SettingsLimitsView({ settings, t, onSaveAction, saving }) {
 						margin: 0
 					},
 					children: t.settings
+				}),
+				/* @__PURE__ */ jsx("div", {
+					style: grid2Style,
+					children: [
+						"gtmId",
+						"rybbitSiteId",
+						"rybbitUrl"
+					].map((key) => /* @__PURE__ */ jsx(Field, {
+						label: t[key],
+						children: /* @__PURE__ */ jsx("input", {
+							type: "text",
+							dir: "ltr",
+							style: inputStyle,
+							value: form[key],
+							onChange: (e) => setForm((p) => ({
+								...p,
+								[key]: e.target.value
+							}))
+						})
+					}, key))
 				}),
 				/* @__PURE__ */ jsx(ToggleField, {
 					label: t.dailyAudit,

@@ -711,6 +711,9 @@ function SettingsLimitsView({
     slugMax: settings.slugMax,
     publishMinimum: settings.publishMinimum,
     collections: settings.collections,
+    gtmId: settings.gtmId,
+    rybbitSiteId: settings.rybbitSiteId,
+    rybbitUrl: settings.rybbitUrl,
   });
 
   useEffect(() => {
@@ -724,6 +727,9 @@ function SettingsLimitsView({
       slugMax: settings.slugMax,
       publishMinimum: settings.publishMinimum,
       collections: settings.collections,
+      gtmId: settings.gtmId,
+      rybbitSiteId: settings.rybbitSiteId,
+      rybbitUrl: settings.rybbitUrl,
     });
   }, [settings]);
 
@@ -737,6 +743,13 @@ function SettingsLimitsView({
         style={{ display: "flex", flexDirection: "column", gap: "18px" }}
       >
         <h2 style={{ fontSize: "16px", fontWeight: 600, margin: 0 }}>{t.settings}</h2>
+        <div style={grid2Style}>
+          {(["gtmId", "rybbitSiteId", "rybbitUrl"] as const).map((key) => (
+            <Field key={key} label={t[key]}>
+              <input type="text" dir="ltr" style={inputStyle} value={form[key]} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))} />
+            </Field>
+          ))}
+        </div>
         <ToggleField label={t.dailyAudit} checked={form.dailyAudit} onChange={(v) => setForm((p) => ({ ...p, dailyAudit: v }))} />
         <div style={grid2Style}>
           <Field label={t.titleMin}>

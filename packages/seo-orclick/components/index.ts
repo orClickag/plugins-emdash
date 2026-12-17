@@ -18,6 +18,8 @@ export type {
   ConsentDefaults,
 } from "./GoogleTagManager.astro";
 export { default as Rybbit } from "./rybbit.astro";
+export { default as SeoTracking } from "./SeoTracking.astro";
+export type { Props as SeoTrackingProps } from "./SeoTracking.astro";
 export type { Props as RybbitProps } from "./rybbit.astro";
 export { default as Schema } from "./Schema.astro";
 export type { Props as SchemaProps } from "./Schema.astro";

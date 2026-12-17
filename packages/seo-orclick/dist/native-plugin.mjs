@@ -435,7 +435,10 @@ const defaults = {
 	twitterCard: "",
 	twitterSite: "",
 	ogSiteName: "",
-	defaultRobots: ""
+	defaultRobots: "",
+	gtmId: "",
+	rybbitSiteId: "",
+	rybbitUrl: ""
 };
 function normalizeOrganization(values, branch = false) {
 	const details = { ...emptyOrganization };
@@ -504,7 +507,10 @@ function normalizeSettings(values) {
 		"titleTemplate",
 		"twitterSite",
 		"ogSiteName",
-		"defaultRobots"
+		"defaultRobots",
+		"gtmId",
+		"rybbitSiteId",
+		"rybbitUrl"
 	]) {
 		const value = values[key] ?? "";
 		if (typeof value !== "string" || value.length > 500) return null;
@@ -545,6 +551,12 @@ function normalizeSettings(values) {
 	if (card !== "" && card !== "summary" && card !== "summary_large_image") return null;
 	settings.twitterCard = card;
 	if (settings.twitterSite && !/^@[a-z0-9_]{1,15}$/i.test(settings.twitterSite)) return null;
+	if (settings.gtmId && !/^GTM-[A-Z0-9]{5,}$/i.test(settings.gtmId)) return null;
+	if (settings.rybbitSiteId.length > 200) return null;
+	if (settings.rybbitUrl) {
+		const url = httpUrl(settings.rybbitUrl);
+		if (!url || url.search || url.hash) return null;
+	}
 	if (/[^\x20-\x7e]/.test(settings.defaultRobots)) return null;
 	if (settings.collections && !settings.collections.split(/[\s,]+/).filter(Boolean).every((slug) => /^[a-z0-9_-]+$/.test(slug))) return null;
 	return settings;
@@ -618,7 +630,7 @@ function select(action_id, label, initial_value, options) {
 		}))
 	};
 }
-function schemaForm(collection, schema, t, keyword, metaKeywords) {
+function schemaForm(collection, schema, t, keyword, metaKeywords, settings) {
 	return {
 		type: "form",
 		block_id: "entry_schema",
@@ -655,6 +667,26 @@ function schemaForm(collection, schema, t, keyword, metaKeywords) {
 					}))
 				]
 			}] : [select("pageType", t.pageType, schema?.pageType || "WebPage", [...webPageTypes])],
+			...!settings.singleLocation && (settings.branches.length || schema?.branchId) ? [{
+				type: "select",
+				action_id: "branchId",
+				label: t.pageBranch,
+				initial_value: schema?.branchId ?? "all",
+				options: [
+					{
+						label: t.allBranches,
+						value: "all"
+					},
+					...settings.branches.map((branch) => ({
+						label: branch.name,
+						value: branch.id
+					})),
+					...schema?.branchId && !settings.branches.some((branch) => branch.id === schema.branchId) ? [{
+						label: t.removedBranch,
+						value: schema.branchId
+					}] : []
+				]
+			}] : [],
 			{
 				type: "toggle",
 				action_id: "faqEnabled",
@@ -779,7 +811,12 @@ function organizationForm(values, t, branchFormId) {
 	};
 }
 function settingsBlocks(settings, t, feedback) {
-	const textFields = ["collections"];
+	const textFields = [
+		"collections",
+		"gtmId",
+		"rybbitSiteId",
+		"rybbitUrl"
+	];
 	const fields = [
 		{
 			type: "toggle",
@@ -1448,6 +1485,12 @@ const messages = {
 		headOffice: "Dados da sede",
 		branchAdd: "Adicionar filial",
 		branchName: "Nome da filial",
+		pageBranch: "Filial desta página",
+		allBranches: "Todas as filiais (padrão)",
+		gtmId: "ID do Google Tag Manager",
+		rybbitSiteId: "ID do site no Rybbit",
+		rybbitUrl: "URL do Rybbit",
+		removedBranch: "Filial removida — selecione outra opção",
 		branchLocation: "Localidade",
 		branchSave: "Salvar filial",
 		branchEdit: "Editar filial",
@@ -1651,6 +1694,12 @@ const messages = {
 		headOffice: "Head office details",
 		branchAdd: "Add branch",
 		branchName: "Branch name",
+		pageBranch: "Branch for this page",
+		allBranches: "All branches (default)",
+		gtmId: "Google Tag Manager ID",
+		rybbitSiteId: "Rybbit site ID",
+		rybbitUrl: "Rybbit URL",
+		removedBranch: "Branch removed — select another option",
 		branchLocation: "Location",
 		branchSave: "Save branch",
 		branchEdit: "Edit branch",
@@ -2255,7 +2304,8 @@ function pageGraph(page, settings, selection, body) {
 	const root = base.href;
 	const url = canonical.href;
 	const image = httpUrl(page.image, url)?.href;
-	const branches = settings.singleLocation ? [] : settings.branches;
+	const selectedBranch = !settings.singleLocation ? settings.branches.find((branch) => branch.id === selection?.branchId) : void 0;
+	const branches = settings.singleLocation ? [] : selectedBranch ? [selectedBranch] : selection?.branchId ? [] : settings.branches;
 	const organization = organizationNode({
 		...settings,
 		name: settings.name || (branches.length ? page.siteName || "" : "")
@@ -2326,6 +2376,7 @@ function pageGraph(page, settings, selection, body) {
 			mainEntity: article ? { "@id": article["@id"] } : void 0
 		}),
 		"@type": faq ? "FAQPage" : type === "FAQPage" ? "WebPage" : type,
+		...selectedBranch ? { about: { "@id": `${root}#branch-${selectedBranch.id}` } } : {},
 		...faq ? { mainEntity: faq.mainEntity } : {}
 	};
 	return schemaGraph([
@@ -2788,14 +2839,15 @@ async function runEditorPanel({ collection, id, locale, input, ctx, preloadedRaw
 	]);
 	let feedback = "";
 	if (input.type === "form_submit" && input.action_id === "save_schema") {
-		const { pageType, articleType, faqEnabled } = values;
+		const { pageType, articleType, faqEnabled, branchId } = values;
 		if (values.keyword !== void 0 && (typeof values.keyword !== "string" || values.keyword.length > 200)) feedback = t.keywordInvalid;
 		else if (values.metaKeywords !== void 0 && (typeof values.metaKeywords !== "string" || values.metaKeywords.length > 500)) feedback = t.metaKeywordsInvalid;
-		else if (collection !== "posts" && (typeof pageType !== "string" || !webPageTypes.some((type) => type === pageType)) || collection === "posts" && (typeof articleType !== "string" || !(articleType === "auto" || articleType === "none" || articleTypes.some((type) => type === articleType))) || faqEnabled !== void 0 && typeof faqEnabled !== "boolean") feedback = t.invalidSettings;
+		else if (collection !== "posts" && (typeof pageType !== "string" || !webPageTypes.some((type) => type === pageType)) || collection === "posts" && (typeof articleType !== "string" || !(articleType === "auto" || articleType === "none" || articleTypes.some((type) => type === articleType))) || faqEnabled !== void 0 && typeof faqEnabled !== "boolean" || branchId !== void 0 && (typeof branchId !== "string" || branchId !== "all" && (settings.singleLocation || !settings.branches.some((branch) => branch.id === branchId)))) feedback = t.invalidSettings;
 		else {
 			schema = {
 				pageType: collection === "posts" ? schema?.pageType ?? "WebPage" : pageType,
 				articleType: collection === "posts" ? articleType : schema?.articleType ?? "auto",
+				...typeof branchId === "string" ? branchId === "all" ? {} : { branchId } : schema?.branchId ? { branchId: schema.branchId } : {},
 				faqEnabled: faqEnabled ?? schema?.faqEnabled ?? true
 			};
 			await ctx.kv.set(schemaKey, schema);
@@ -2846,7 +2898,7 @@ async function runEditorPanel({ collection, id, locale, input, ctx, preloadedRaw
 			text: draft || liveDraft ? t.draftLoaded : t.saved
 		},
 		{ type: "divider" },
-		schemaForm(collection, schema, t, focusKeyword, metaKeywords ?? ""),
+		schemaForm(collection, schema, t, focusKeyword, metaKeywords ?? "", settings),
 		...feedback ? [{
 			type: "section",
 			text: feedback

@@ -1183,7 +1183,7 @@ declare function buildSportsTeam(props: SportsTeamInput): SportsTeamNode;
  * See the LICENSE file for details.
  */
 declare const webPageTypes: readonly ["WebPage", "AboutPage", "CheckoutPage", "CollectionPage", "ContactPage", "FAQPage", "ImageGallery", "ItemPage", "MediaGallery", "MedicalWebPage", "ProfilePage", "QAPage", "RealEstateListing", "SearchResultsPage", "VideoGallery"];
-declare function resolveWebPageType(value?: string | null): "WebPage" | "AboutPage" | "ContactPage" | "FAQPage" | "CollectionPage" | "CheckoutPage" | "ImageGallery" | "ItemPage" | "MediaGallery" | "MedicalWebPage" | "ProfilePage" | "QAPage" | "RealEstateListing" | "SearchResultsPage" | "VideoGallery";
+declare function resolveWebPageType(value?: string | null): "WebPage" | "AboutPage" | "CollectionPage" | "ContactPage" | "FAQPage" | "CheckoutPage" | "ImageGallery" | "ItemPage" | "MediaGallery" | "MedicalWebPage" | "ProfilePage" | "QAPage" | "RealEstateListing" | "SearchResultsPage" | "VideoGallery";
 //#endregion
 //#region src/schema/emdash/article/types.d.ts
 /**

@@ -165,6 +165,38 @@ it("keeps all MCP routes private and validates content identity", async () => {
   expect(await invalid.json()).toMatchObject({ data: { ok: false, error: "ENTRY_NOT_FOUND" } });
 });
 
+it("associates a page with a selected branch and handles removed branches", async () => {
+  host = await createPluginRuntimeTestHost({ site: { url: "https://site.example" } });
+  const editor = await host.fixtures.user({ email: "branch-editor@example.com", role: "editor" });
+  const branches = [
+    { id: "11111111-1111-4111-8111-111111111111", name: "Centro", organizationType: "LocalBusiness" },
+    { id: "22222222-2222-4222-8222-222222222222", name: "Batel", organizationType: "LocalBusiness" },
+  ];
+  await host.fixtures.plugin.setting("orclick:settings", { name: "Grupo", singleLocation: false, branches });
+  await host.fixtures.collection({ slug: "pages", label: "Pages", fields: [{ slug: "title", label: "Title", type: "string" }] });
+  const entry = await host.fixtures.content("pages", { slug: "sample", data: { title: "Example" }, authorId: editor.id });
+  const ui = { user: editor, locale: "pt-BR", blockId: "entry_schema" };
+  const panel = await host.admin.loadEditorPanel("seo-analyzer", "pages", entry.id, ui);
+  expect(JSON.stringify(panel)).toContain("Filial desta página");
+  expect(JSON.stringify(panel)).toContain("Batel");
+  const saved = await host.admin.submitEditorPanel("seo-analyzer", "pages", entry.id, "save_schema", { pageType: "WebPage", branchId: branches[0].id }, ui);
+  expect(JSON.stringify(saved)).toContain(`"initial_value":"${branches[0].id}"`);
+  const invalid = await host.admin.submitEditorPanel("seo-analyzer", "pages", entry.id, "save_schema", { pageType: "WebPage", branchId: "missing" }, ui);
+  expect(JSON.stringify(invalid)).toContain("Confira");
+  expect((await host.actions.content.publish("pages", entry.id)).success).toBe(true);
+  const page = { kind: "content", pageType: "website", url: "https://site.example/sample", path: "/sample", title: "Example", canonical: null, description: null, image: null, siteName: "Grupo", locale: "pt-BR", preview: false, content: { collection: "pages", id: entry.id, slug: "sample" } };
+  const result = JSON.stringify(await host.transport.invokeHook("page:metadata", { page }));
+  expect(result).toContain(`"about":{"@id":"https://site.example/#branch-${branches[0].id}"}`);
+  expect(result).toContain("Centro");
+  expect(result).not.toContain("Batel");
+  await host.fixtures.plugin.setting("orclick:settings", { name: "Grupo", singleLocation: false, branches: [branches[1]] });
+  const removed = JSON.stringify(await host.transport.invokeHook("page:metadata", { page }));
+  expect(removed).not.toContain(branches[0].id);
+  expect(removed).not.toContain("Batel");
+  const removedPanel = await host.admin.loadEditorPanel("seo-analyzer", "pages", entry.id, ui);
+  expect(JSON.stringify(removedPanel)).toContain("Filial removida");
+});
+
 it("manages branches in multi-location mode and publishes linked branch nodes", async () => {
   host = await createPluginRuntimeTestHost({ site: { url: "https://site.example" } });
   const admin = await host.fixtures.user({ email: "locations-admin@example.com", role: "admin" });
@@ -327,6 +359,17 @@ it("reads and saves settings and branch social profiles via the React admin JSON
     user: editor,
   });
   expect(await deniedSave.json()).toMatchObject({ data: { ok: false } });
+
+  const tracking = await host.actions.routes.request("api/settings/save", {
+    method: "POST", headers: { "X-EmDash-Request": "1" }, user: admin,
+    body: { action: "save_settings", values: { gtmId: "GTM-ABC123", rybbitSiteId: "site-123", rybbitUrl: "https://analytics.example" } },
+  });
+  expect(await tracking.json()).toMatchObject({ data: { ok: true, settings: { gtmId: "GTM-ABC123", rybbitSiteId: "site-123", rybbitUrl: "https://analytics.example" } } });
+  const badTracking = await host.actions.routes.request("api/settings/save", {
+    method: "POST", headers: { "X-EmDash-Request": "1" }, user: admin,
+    body: { action: "save_settings", values: { gtmId: "invalid", rybbitUrl: "javascript:alert(1)" } },
+  });
+  expect(await badTracking.json()).toMatchObject({ data: { ok: false } });
 
   await host.actions.routes.request("api/settings/save", {
     method: "POST",

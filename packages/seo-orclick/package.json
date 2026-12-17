@@ -46,6 +46,7 @@
     "./components/GoogleTagManager.astro": "./components/GoogleTagManager.astro",
     "./components/GoogleTagManagerScript.astro": "./components/GoogleTagManagerScript.astro",
     "./components/rybbit.astro": "./components/rybbit.astro",
+    "./components/SeoTracking.astro": "./components/SeoTracking.astro",
     "./components/Schema.astro": "./components/Schema.astro"
   },
   "files": [

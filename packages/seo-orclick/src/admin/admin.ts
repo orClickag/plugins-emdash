@@ -43,7 +43,7 @@ export function select(action_id: string, label: string, initial_value: string, 
   return { type: "select", action_id, label, initial_value, options: options.map((value) => ({ label: value, value })) };
 }
 
-export function schemaForm(collection: string, schema: EntrySchema | null | undefined, t: Messages, keyword: string, metaKeywords: string): Block {
+export function schemaForm(collection: string, schema: EntrySchema | null | undefined, t: Messages, keyword: string, metaKeywords: string, settings: Settings): Block {
   return {
     type: "form", block_id: "entry_schema",
     fields: [
@@ -53,6 +53,12 @@ export function schemaForm(collection: string, schema: EntrySchema | null | unde
         { label: t.defaultChoice, value: "auto" }, { label: t.disableArticle, value: "none" },
         ...articleTypes.map((value) => ({ label: value, value })),
       ] }] : [select("pageType", t.pageType, schema?.pageType || "WebPage", [...webPageTypes])]),
+      ...(!settings.singleLocation && (settings.branches.length || schema?.branchId) ? [{
+        type: "select" as const, action_id: "branchId", label: t.pageBranch,
+        initial_value: schema?.branchId ?? "all",
+        options: [{ label: t.allBranches, value: "all" }, ...settings.branches.map((branch) => ({ label: branch.name, value: branch.id })),
+          ...(schema?.branchId && !settings.branches.some((branch) => branch.id === schema.branchId) ? [{ label: t.removedBranch, value: schema.branchId }] : [])],
+      }] : []),
       { type: "toggle", action_id: "faqEnabled", label: t.faqEnabled, initial_value: schema?.faqEnabled !== false },
     ],
     submit: { action_id: "save_schema", label: t.saveRecheck },
@@ -155,7 +161,7 @@ export function organizationForm(values: Record<string, unknown>, t: Messages, b
 }
 
 export function settingsBlocks(settings: Settings, t: Messages, feedback?: string): Block[] {
-  const textFields = ["collections"] as const;
+  const textFields = ["collections", "gtmId", "rybbitSiteId", "rybbitUrl"] as const;
   const fields: FormField[] = [
     { type: "toggle", action_id: "dailyAudit", label: t.dailyAudit, initial_value: settings.dailyAudit },
     ...[...Object.keys(defaultLimits) as Array<keyof Limits>, "publishMinimum" as const].map((key) => ({

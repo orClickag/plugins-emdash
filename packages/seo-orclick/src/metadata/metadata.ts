@@ -15,7 +15,7 @@ import { breadcrumbList, schemaGraph } from "../schema/builders.js";
 
 type Page = PageMetadataEvent["page"];
 type GraphNode = Record<string, unknown> & { "@type": string };
-export type EntrySchema = { pageType: string; articleType: string; faqEnabled?: boolean };
+export type EntrySchema = { pageType: string; articleType: string; faqEnabled?: boolean; branchId?: string };
 
 function organizationDetails(details: OrganizationDetails) {
   const { name, organizationType, email, telephone, streetAddress, addressLocality, addressRegion, postalCode, addressCountry, contacts } = details;
@@ -76,7 +76,8 @@ export function pageGraph(page: Page, settings: Settings, selection?: EntrySchem
   const root = base.href;
   const url = canonical.href;
   const image = httpUrl(page.image, url)?.href;
-  const branches = settings.singleLocation ? [] : settings.branches;
+  const selectedBranch = !settings.singleLocation ? settings.branches.find((branch) => branch.id === selection?.branchId) : undefined;
+  const branches = settings.singleLocation ? [] : selectedBranch ? [selectedBranch] : selection?.branchId ? [] : settings.branches;
   const organization = organizationNode({ ...settings, name: settings.name || (branches.length ? page.siteName || "" : "") }, root);
   const branchNodes = branches.map((branch) => {
     const url = httpUrl(branch.url)?.href;
@@ -121,6 +122,7 @@ export function pageGraph(page: Page, settings: Settings, selection?: EntrySchem
       mainEntity: article ? { "@id": article["@id"] } : undefined,
     }),
     "@type": faq ? "FAQPage" : type === "FAQPage" ? "WebPage" : type,
+    ...(selectedBranch ? { about: { "@id": `${root}#branch-${selectedBranch.id}` } } : {}),
     ...(faq ? { mainEntity: faq.mainEntity } : {}),
   };
   const rootOrganization = organization && branchNodes.length ? {

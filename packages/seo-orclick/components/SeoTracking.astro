@@ -1,0 +1,26 @@
+---
+/**
+ * Copyright (c) 2026-present Orcink Agencia, Inc. and contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import GoogleTagManager, { type ConsentDefaults } from "./GoogleTagManager.astro";
+import Rybbit from "./rybbit.astro";
+import { getPluginSetting } from "emdash";
+
+export interface Props {
+  gtmId?: string;
+  rybbitSiteId?: string;
+  rybbitUrl?: string;
+  enableInDevMode?: boolean;
+  defaultConsent?: ConsentDefaults;
+}
+
+const settings = await getPluginSetting<{ gtmId?: string; rybbitSiteId?: string; rybbitUrl?: string }>("seo-orclick", "orclick:settings");
+const { enableInDevMode, defaultConsent } = Astro.props;
+const gtmId = Astro.props.gtmId ?? settings?.gtmId;
+const rybbitSiteId = Astro.props.rybbitSiteId ?? settings?.rybbitSiteId;
+const rybbitUrl = Astro.props.rybbitUrl ?? settings?.rybbitUrl;
+---
+
+{gtmId && <GoogleTagManager {gtmId} {enableInDevMode} {defaultConsent} />}
+{rybbitSiteId && rybbitUrl && <Rybbit siteId={rybbitSiteId} url={rybbitUrl} />}
