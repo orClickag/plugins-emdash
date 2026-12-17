@@ -25,7 +25,7 @@
       "types": "./dist/plugin.d.mts",
       "default": "./dist/plugin.mjs"
     },
-    "./admin": "./src/admin/react.tsx",
+    "./admin": "./dist/admin.mjs",
     "./native": {
       "types": "./dist/native.d.mts",
       "default": "./dist/native.mjs"

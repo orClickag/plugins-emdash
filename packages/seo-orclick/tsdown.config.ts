@@ -1,12 +1,7 @@
 import { defineConfig } from "tsdown";
 
-export default defineConfig({
-	entry: {
-		native: "src/native.ts",
-		"native-plugin": "src/native-plugin.ts",
-		schema: "src/schema/index.ts",
-	},
-	format: ["esm"],
+const shared = {
+	format: "esm" as const,
 	dts: true,
 	clean: false,
 	external: [
@@ -20,4 +15,16 @@ export default defineConfig({
 		"schema-dts",
 		"zod",
 	],
-});
+};
+
+export default defineConfig([
+	{
+		...shared,
+		entry: {
+			native: "src/native.ts",
+			"native-plugin": "src/native-plugin.ts",
+			schema: "src/schema/index.ts",
+		},
+	},
+	{ ...shared, entry: { admin: "src/admin/react.tsx" } },
+]);
